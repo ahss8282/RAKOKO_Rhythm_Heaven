@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer, preview } from 'vite'
 import { checkHubImages } from './smoke-m5.mjs'
+import { setSwitch } from './hub-settings.mjs'
 
 const key='rakoko_rhythm_save_v1'
 const record={cleared:true,bestRank:'A',bestAccuracy:94,bestStreak:18,plays:3}
@@ -13,7 +14,7 @@ const legacy=JSON.stringify({stages,byDifficulty:{normal:stages,hard:{ch04:recor
 const tracks=['bongpang','ch10','ch11','signoff','final-remix']
 
 async function check(browser,url,profile) {
-  const gated=profile==='M4.5 gated'
+  const gated=profile==='clean' || profile==='M4.5 gated'
   const storage=profile==='clean'?[]:[
     {name:key,value:legacy},{name:'rakoko.difficulty',value:'hard'},
     {name:'rakoko.unlockAll',value:String(!gated)}
@@ -49,9 +50,7 @@ async function check(browser,url,profile) {
       if(gated && final) {
         // The four abandoned runs must not unlock FINAL. Use the actual setting.
         assert.equal(await page.getAttribute('[data-track="final-remix"]','aria-disabled'),'true')
-        await page.click('#settings')
-        await page.check('#unlockAll')
-        await page.click('#settings')
+        await setSwitch(page,'unlockAll',true)
       }
       const chapter=final?'ch01':id
       await page.click('[data-track="'+id+'"]')

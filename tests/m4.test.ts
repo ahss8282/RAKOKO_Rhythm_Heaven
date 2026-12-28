@@ -217,14 +217,13 @@ it('migrates both generations of saves, ignoring retired preferences and preserv
     const map=new Map([[SAVE_KEY,JSON.stringify({stages:old,byDifficulty,ch05MaskEnabled:false,accidentFreeDays:8})]])
     const port={getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>{map.set(k,v)}}
     const store=new SaveStore(port)
-    expect(store.remix2Unlocked).toBe(true)
+    expect(store.remix2Unlocked).toBe(false)
     expect(store.state).not.toHaveProperty('ch05MaskEnabled')
     expect(store.state.byDifficulty.normal.ch07.plays).toBe(3)
     expect(store.state.byDifficulty.hard.ch07.plays).toBe(byDifficulty?1:0)
     for(const records of [store.state.stages,...Object.values(store.state.byDifficulty)]) {
       for(const id of tracks) expect(records[id]).toEqual({cleared:false,plays:0,bestRank:null,bestAccuracy:0,bestStreak:0})
     }
-    store.setUnlockAll(false)
     expect(store.secondSetClears).toBe(1)
     store.record('ch05',{accuracy:90,best:14},'hard')
     store.record('ch03',{accuracy:80,best:15})

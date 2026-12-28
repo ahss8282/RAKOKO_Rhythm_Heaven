@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
+import { checkPart } from './hub-settings.mjs'
 
 const target=process.env.M6_SHEET || 'test-results/m6-wave2-sheet.png'
 const [bundle]=await build({configFile:false,logLevel:'error',
@@ -58,13 +59,13 @@ try {
   const dimensions=await page.locator('#hub .channel:not([data-track="final-remix"]) > img').evaluateAll(
     imgs=>Promise.all(imgs.map(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]})))
   assert.deepEqual(dimensions,Array(4).fill([800,520]))
-  assert.equal(await page.innerText('#openCount'),'5 / 5 OPEN')
+  await checkPart(page,3,false)
   const overflow=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight-innerHeight])
   assert.deepEqual(overflow,[0,0])
   await page.waitForTimeout(350)
   captures[0]=(await page.screenshot()).toString('base64')
   assert.deepEqual(loads,[])
-  console.log('PART 3 · 5 / 5 OPEN',dimensions,'overflow',overflow)
+  console.log('PART 3 · 4 / 5 OPEN',dimensions,'overflow',overflow)
   const phase=(mode,step)=>page.waitForSelector('body[data-view="play"] #game[data-phase="'+mode+'"]'+(step?'[data-step="'+step+'"]':''))
   const until=beat=>page.waitForFunction(b=>{
     const {contextTime,performanceTime}=window.device.getOutputTimestamp()
@@ -91,6 +92,7 @@ try {
     console.log('CH.11',beat,'three identical 408x456 frames,',differences,'different pixels')
   }
   for(const [id,count] of Object.entries(scores)) {
+    if(id==='final-remix') await checkPart(page,3,true)
     await page.evaluate(()=>{window.mainPlaying=false})
     await page.click('[data-track="'+id+'"]')
     if(id!=='final-remix') {

@@ -270,8 +270,7 @@ it('migrates old records, retaining both difficulties and an independent four-cl
   const records=new Map([[SAVE_KEY,JSON.stringify({stages:{'final-remix':{cleared:true,plays:4,bestRank:'S'}}})]])
   const port={getItem:(k:string)=>records.get(k)??null,setItem:(k:string,v:string)=>{records.set(k,v)}}
   const store=new SaveStore(port)
-  expect(store.finalRemixUnlocked).toBe(true)
-  store.setUnlockAll(false)
+  expect(store.finalRemixUnlocked).toBe(false)
   for(const [i,track] of thirdSet.entries()) {
     expect(store.thirdSetClears).toBe(i)
     expect(store.isOpen('final-remix')).toBe(false)

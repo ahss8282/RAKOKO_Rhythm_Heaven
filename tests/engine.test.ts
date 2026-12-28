@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { SaveStore, SAVE_KEY, rankFor } from '../src/engine/SaveStore'
+import { SaveStore, SAVE_KEY, UNLOCK_KEY, rankFor } from '../src/engine/SaveStore'
 import { keyLane, pointerLane } from '../src/engine/StagePointer'
 import { studioChat } from '../src/stages/studioChat'
 import { ChannelChat, channelFeeds } from '../src/engine/ChannelChat'
@@ -346,6 +346,22 @@ describe('SaveStore',()=>{
     const map=new Map<string,string>()
     return {getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>map.set(k,v)}
   }
+  it('opens only the 12 channels by default and restores an explicit broadcast override',()=>{
+    const mem=storage(), fresh=new SaveStore(mem)
+    const remixes=['remix-1','remix-2','final-remix'] as const
+    expect(mem.getItem(UNLOCK_KEY)).toBeNull()
+    expect(fresh.unlockAll).toBe(false)
+    expect(displayOrder.every(id=>fresh.isOpen(id))).toBe(true)
+    expect(remixes.map(id=>fresh.isOpen(id))).toEqual([false,false,false])
+    fresh.setUnlockAll(true)
+    expect(mem.getItem(UNLOCK_KEY)).toBe('true')
+    const reloaded=new SaveStore(mem)
+    expect(remixes.every(id=>reloaded.isOpen(id))).toBe(true)
+    reloaded.setUnlockAll(false)
+    expect(mem.getItem(UNLOCK_KEY)).toBe('false')
+    expect(new SaveStore(mem).unlockAll).toBe(false)
+    expect(mem.getItem(SAVE_KEY)).toBeNull()
+  })
   it('persists the best rank, longest streak, plays and days across reloads',()=>{
     const mem=storage(), a=new SaveStore(mem)
     expect(a.record('ch04',{accuracy:74.99,best:2})).toMatchObject({clear:false,rank:'C'})
@@ -385,6 +401,7 @@ describe('SaveStore',()=>{
     expect(new SaveStore(mem).state.accidentFreeDays).toBe(6)
     mem.setItem(SAVE_KEY,'{')
     for(const a of [new SaveStore(mem),new SaveStore({getItem:blocked,setItem:blocked})]) {
+      expect(a.unlockAll).toBe(false)
       expect(a.state.stages.ch01.bestRank).toBeNull()
       a.record('ch04',{accuracy:100,best:24})
       expect(a.state.stages.ch04.cleared).toBe(true)
@@ -495,6 +512,30 @@ describe('shared live chat',()=>{
     }
   })
 
+  it('starts with active play chat and restores quiet mode after switching it off',()=>{
+    const prefs=new Map<string,string>()
+    vi.stubGlobal('localStorage',{getItem:(k:string)=>prefs.get(k)??null,setItem:(k:string,v:string)=>prefs.set(k,v)})
+    const {shell,rows,el}=chatShell()
+    expect(prefs.has('rakoko.chaos')).toBe(false)
+    expect(el('chaos').checked).toBe(true)
+    shell.show('play')
+    shell.setChannel('ch01')
+    vi.advanceTimersByTime(1000)
+    expect(rows()).toHaveLength(6)
+    el('chaos').checked=false
+    el('chaos').onchange()
+    expect(prefs.get('rakoko.chaos')).toBe('false')
+    vi.clearAllTimers()
+    const restored=chatShell()
+    expect(restored.el('chaos').checked).toBe(false)
+    restored.shell.show('play')
+    restored.shell.setChannel('ch01')
+    vi.advanceTimersByTime(3199)
+    expect(restored.rows()).toHaveLength(5)
+    vi.advanceTimersByTime(1)
+    expect(restored.rows()).toHaveLength(6)
+  })
+
   it('replaces the five visible seeds and schedules only one row per interval across cuts and pauses',()=>{
     const {shell,rows,el,doc,listeners}=chatShell()
     const check=(channel:keyof typeof titles)=>{
@@ -503,6 +544,8 @@ describe('shared live chat',()=>{
       if(channel!=='hub') expect(el('chatChannel').textContent).toContain('CH.'+(({ch06:'03',ch07:'05'} as Record<string,string>)[channel]??channel.slice(2)))
     }
     check('hub')
+    el('chaos').checked=false
+    el('chaos').onchange()
     shell.show('play')
     for(const channel of channels.slice(1)) {
       shell.setChannel(channel)

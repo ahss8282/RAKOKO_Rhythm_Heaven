@@ -6,6 +6,7 @@ import { stat } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { captureTarget } from './capture-target.mjs'
+import { setSwitch } from './hub-settings.mjs'
 
 const target=captureTarget('M6_SHEET','m6-wave1-sheet.png')
 const [bundle]=await build({configFile:false,logLevel:'error',
@@ -48,6 +49,7 @@ try {
     window.clicks=[]
   })
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port)
+  await setSwitch(page,'unlockAll',true)
   await page.evaluate(()=>document.fonts.ready)
   const phase=mode=>page.waitForSelector('body[data-view=play] #game[data-phase="'+mode+'"]')
   const until=beat=>page.waitForFunction(b=>{

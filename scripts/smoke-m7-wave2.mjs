@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
+import { setSwitch } from './hub-settings.mjs'
 
 const [bundle]=await build({configFile:false,logLevel:'error',
   build:{write:false,lib:{entry:'src/stages/Session.ts',formats:['es']}}})
@@ -54,6 +55,7 @@ try {
     return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainAt+b*.4-.012
   },beat,{polling:4,timeout:20000})
   const tracks=process.argv.length>2?process.argv.slice(2):['ch01','ch07','ch03','sebae','remix-2']
+  if(tracks.some(id=>id.includes('remix'))) await setSwitch(page,'unlockAll',true)
   for(const id of tracks) {
     const part=['ch01','ch02','ch04','ch06','remix-1'].includes(id)?1:
       ['ch07','ch05','ch03','sebae','remix-2'].includes(id)?2:3

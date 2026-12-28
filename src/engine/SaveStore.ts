@@ -61,7 +61,7 @@ function restore(storage:StoragePort):Save {
 export class SaveStore {
   readonly state:Save
   get allClear() {return Object.values(this.state.stages).every(stage=>stage.cleared)}
-  unlockAll=true
+  unlockAll=false
   get setClears() {return firstSet.filter(id=>this.state.stages[id].cleared).length}
   get remixUnlocked() {return this.unlockAll || this.setClears===firstSet.length}
   get secondSetClears() {return secondSet.filter(id=>this.state.stages[id].cleared).length}
@@ -74,7 +74,7 @@ export class SaveStore {
   }
   constructor(private storage:StoragePort=preferences) {
     this.state=restore(storage)
-    try {this.unlockAll=storage.getItem(UNLOCK_KEY)!=='false'} catch { /* In-memory defaults */ }
+    try {this.unlockAll=storage.getItem(UNLOCK_KEY)==='true'} catch { /* In-memory defaults */ }
   }
   setUnlockAll(value:boolean) {
     this.unlockAll=value

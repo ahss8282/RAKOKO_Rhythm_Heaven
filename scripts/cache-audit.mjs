@@ -2,6 +2,7 @@
 // after multiple complete bank sweeps. The browser process also has its own
 // compositor, video driver and engine overhead outside these game resources.
 import { runFinal } from './smoke-final.mjs'
+import { checkFreshHub, checkPart, parts, setSwitch } from './hub-settings.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -43,6 +44,9 @@ try {
     }
   })
   await page.goto(server.resolvedUrls.local[0])
+  await checkFreshHub(page)
+  await setSwitch(page,'unlockAll',true)
+  await checkPart(page,1,true)
   const readings=[]
   async function measure(track,beat) {
     await cdp.send('HeapProfiler.collectGarbage')
@@ -53,8 +57,7 @@ try {
       assert.deepEqual(main,beat<32*13?[12.8,12.8]:[12.8])
     }
   }
-  const part2=['ch07','ch05','ch03','sebae','remix-2']
-  const part3=['bongpang','ch10','ch11','signoff','final-remix']
+  const [,part2,part3]=parts
   for(let i=0;i<3;i++) for(const track of ['ch04','ch01','ch06','ch02','remix-1',...part2,...part3]) {
     await page.click('[data-part="'+(part2.includes(track)?2:part3.includes(track)?3:1)+'"]')
     await page.click('[data-track="'+track+'"]')

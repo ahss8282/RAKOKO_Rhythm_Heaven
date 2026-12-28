@@ -1,8 +1,8 @@
 # 라코코의 무사고 리듬방송
 
-The Hub has 15 playable tracks. Each PART shows four channels and a featured remix. All three remixes start after a four-beat count-in. Settings → 방송용 전체 해금 defaults to on. Turn it off to require four clears within each part to open its remix, including FINAL REMIX for PART 3. Append `?track=m1-transition` or `?dev=1` to reveal the internal transition QA button. All tracks run locally at 150 BPM with the supplied 48 kHz audio. No cloud key is needed for play, fixture builds or tests.
+The Hub has 15 tracks. Each PART starts with four channels open. Clear all four to unlock that part’s remix, including FINAL REMIX for PART 3. Settings → 방송용 전체 해금 defaults to off. Turn it on to open all three remixes immediately. Each remix starts after a four-beat count-in. Append `?track=m1-transition` or `?dev=1` to reveal the internal transition QA button. All tracks run locally at 150 BPM with the supplied 48 kHz audio. No cloud key is needed for play, fixture builds or tests.
 
-## Static release v1.0
+## Static release v1.0.1
 
 Use Node 24 and npm from the project root. A clean checkout includes the packed artwork, compressed tracks, cues, practice loops and 14 FINAL REMIX chunks.
 
@@ -65,7 +65,7 @@ Displayed CH.03, CH.05, CH.06 and CH.07 use the stable IDs `ch06`, `ch07`, `ch05
 
 - CH.04 and CH.05 both play A, A, B, B, C, C. CH.04 has 10 미자, 8 성인 and 6 익명 responses. Each privacy tap covers one line. The 성인 비율 chart counts each judged response once, including misses. A two-tap response enters the chart on its second judgment. The final share is 8 of 24, rounded to 33%.
 - CH.05 keeps the last battle result visible for 1.8 seconds after the audio ends. Rank B or higher wins the battle. On 노말, landing beat 95 with at most 10 misses also triggers the victory scene. The score and saved rank still use weighted accuracy.
-- Each channel has a stream title and simulated live chat. The sidebar starts with twelve messages in the Hub and five during play. It retains up to 32. Hover or focus a card to preview a line. Use the smile button for the ten-emote picker. During play it adds one automatic message every 3.2 seconds. Turn on 플레이 중 방해 채팅 for full brightness and one update per second. The encore accelerates chat for the curtain call. Hidden tabs stop both sidebar timers and refresh on return.
+- Each channel has a stream title and simulated live chat. The sidebar starts with twelve messages in the Hub and five during play. It retains up to 32. Hover or focus a card to preview a line. Use the smile button for the ten-emote picker. 플레이 중 방해 채팅 defaults to on, with full brightness and one update per second during play. Turn it off to dim the sidebar and slow updates to one every 3.2 seconds. The encore accelerates chat for the curtain call. Hidden tabs stop both sidebar timers and refresh on return.
 - FINAL REMIX switches channels every eight bars (32 beats). FEVER LIVE begins at beat 384. The suited petitioners arrive at 416. Accept a farewell kiss with A or ← and reject extensions with D, J or →. The screen goes dark at 432. The mic clicks at 435. Reject the restart at 436 to earn the 무사고 1일 차 달성! sendoff. The saved streak still follows the run’s weighted accuracy.
 - Clear all 15 playable tracks for 👑 ALL CLEAR. The optional 60 FPS 절전 모드 setting persists under `rakoko.fps60` and limits only canvas draws. Judgement uses event timestamps. The mixer keeps two ordinary banks or one medley cue bank, plus shared UI and sounds in use. FINAL streams the current and next eight bars and releases completed audio and stage art at each cut.
 - The stage and sidebar follow the same audio-clock chapter cuts. For a new medley, set the chart's `chapterOrder` to its opening chapter followed by one destination for each beat in `cuts`. The original CH.02 → CH.03 transition also works with older replay logs.

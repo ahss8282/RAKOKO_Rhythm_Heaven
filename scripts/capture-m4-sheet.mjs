@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { playPart2 } from './smoke-m4.mjs'
+import { setSwitch } from './hub-settings.mjs'
 import { execFileSync } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -29,6 +30,7 @@ try {
   }
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port)
   await page.evaluate(()=>document.fonts.ready)
+  await setSwitch(page,'unlockAll',true)
   for(const part of [1,3,2]) {
     await page.click('[data-part="'+part+'"]')
     await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())))
@@ -43,9 +45,7 @@ try {
   await page.mouse.move(0,0)
   await page.waitForTimeout(230)
   await snap()
-  await page.click('#settings')
-  await page.check('#chaos')
-  await page.click('#settings')
+  assert.equal(await page.isChecked('#chaos'),true)
   await playPart2(page,snap)
   assert.equal(captures.length,6)
   assert.deepEqual(errors,{console:[],page:[],http:[]})

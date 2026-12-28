@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
+import { setSwitch } from './hub-settings.mjs'
 
 const target=process.env.M7_SHEET || 'test-results/m7-wave1-sheet.png'
 const [bundle]=await build({configFile:false,logLevel:'error',
@@ -21,7 +22,6 @@ try {
   page.on('response',r=>{if(r.status()>=400) errors.http.push(r.status()+' '+r.url())})
   page.on('requestfailed',r=>errors.http.push(r.url()+' '+r.failure()?.errorText))
   await page.addInitScript(()=>{
-    localStorage.setItem('rakoko.chaos','true')
     const start=AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.loop || (this.buffer?.duration>10 && !window.playing)) {
@@ -39,6 +39,7 @@ try {
     }
   })
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port)
+  await setSwitch(page,'unlockAll',true)
   await page.click('[data-part="3"]')
   await page.evaluate(()=>document.fonts.ready)
   const until=beat=>page.waitForFunction(b=>{

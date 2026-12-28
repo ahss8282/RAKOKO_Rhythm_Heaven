@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkHubImages, playPart3 } from './smoke-m5.mjs'
+import { parts, setSwitch } from './hub-settings.mjs'
 import { execFileSync } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -23,8 +24,7 @@ try {
   async function snap() {
     captures.push((await page.screenshot({animations:'disabled'})).toString('base64'))
   }
-  const parts=[['ch01','ch02','ch06','ch04','remix-1'],['ch07','ch05','ch03','sebae','remix-2'],
-    ['bongpang','ch10','ch11','signoff','final-remix']]
+  await setSwitch(page,'unlockAll',true)
   for(const [i,tracks] of parts.entries()) {
     await page.click('[data-part="'+(i+1)+'"]')
     await checkHubImages(page)
@@ -47,9 +47,7 @@ try {
   await page.mouse.move(0,0)
   await page.waitForTimeout(250)
   await snap()
-  await page.click('#settings')
-  await page.check('#chaos')
-  await page.click('#settings')
+  assert.equal(await page.isChecked('#chaos'),true)
   await playPart3(page,snap,process.argv.includes('--include-final'))
   assert.equal(captures.length,6)
   assert.deepEqual(errors,{console:[],page:[],http:[]})

@@ -18,7 +18,7 @@ export class ChzzkShell {
   private previewAt=-Infinity
   private lastPreview=''
   mode: Mode = 'hub'
-  chaos = preferences.getItem('rakoko.chaos') === 'true'
+  chaos = preferences.getItem('rakoko.chaos') !== 'false'
   assistRail = preferences.getItem('rakoko.assistRail') === 'true'
   fps60 = preferences.getItem(FPS60_KEY) === 'true'
   private pendingFeed = false

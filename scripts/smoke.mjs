@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { checkPart, setSwitch } from './hub-settings.mjs'
 
 const hardOnly=process.argv.includes('--hard-only')
 const out=resolve('test-results',hardOnly?'hard-only':process.argv.includes('--final-only')?'remix-only':'')
@@ -467,7 +468,7 @@ try {
   })
   assert.deepEqual(room,[200,'image/jpeg',16/9])
   await click('#settings')
-  assert.equal(await page.isChecked('#chaos'),false)
+  assert.equal(await page.isChecked('#chaos'),true)
   assert.equal(await page.isChecked('#assistRail'),false)
   assert.equal(await page.isChecked('#fps60'),false)
   await click('#settings')
@@ -480,9 +481,7 @@ try {
     console.log('Hub checks passed',{consoleErrors,pageErrors,httpErrors})
   } else if(process.argv.includes('--m35-only')) {
     await page.setViewportSize({width:1824,height:1005})
-    await click('#settings')
-    await page.check('#chaos')
-    await click('#settings')
+    await setSwitch(page,'unlockAll',true)
     const at=await skipTest('ch07',38.4,'Enter')
     for(const beat of [2,6,10,14]) {
       await until(at+beat*.4)
@@ -495,6 +494,7 @@ try {
     await runSet({page,out,click,clearEvents,events,until,origin,checkCount,readLog})
     await remix()
   } else if(process.argv.includes('--final-only')) {
+    await setSwitch(page,'unlockAll',true)
     await remix()
   } else {
   const idle=async()=>{
@@ -578,6 +578,28 @@ try {
   assert.equal((await events()).length,0)
   await checkSuspended()
   console.log('Hub, room JPG, idle, stale loads, count-in, 8 calibrated taps and cancellation passed')
+
+  // Exercise live play before writing any chat preference.
+  assert.equal(await page.evaluate(()=>localStorage.getItem('rakoko.chaos')),null)
+  await click('[data-track="ch02"]')
+  await scene('practice')
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('aside')).opacity==='1',null,{timeout:1200})
+  assert.ok(await page.isEnabled('#sticker'))
+  await checkBroadcast('ch02')
+  await page.waitForFunction(()=>document.querySelectorAll('#chat .row').length===6,null,{timeout:1500})
+  await click('#pause')
+  const paused=await page.innerText('#chat')
+  await wait(1200)
+  assert.equal(await page.innerText('#chat'),paused)
+  await click('#pause')
+  await page.waitForFunction(()=>document.querySelectorAll('#chat .row').length===7,null,{timeout:1500})
+  await setSwitch(page,'chaos',false)
+  await quiet()
+  assert.ok(await page.isDisabled('#sticker'))
+  await click('#leave')
+  await page.reload()
+  assert.equal(await page.isChecked('#chaos'),false)
+  console.log('Default play chat visible and updating, pause/resume and persisted OFF passed')
 
   await clearEvents()
   await click('[data-track="ch02"]')
@@ -765,18 +787,14 @@ try {
   await page.keyboard.press('Escape')
   // Keep the full 1280 x 720 canvas at native resolution alongside live chat.
   await page.setViewportSize({width:1824,height:1005})
-  await click('#settings')
-  await click('#chaos')
-  await click('#settings')
+  await setSwitch(page,'chaos',true)
   const retry=await skipTest('ch02',51.2,'Enter')
   await shrineFull(retry)
   await page.goto(base)
   await page.evaluate(()=>document.fonts.ready)
   assert.equal(await page.locator('#maskToggle').count(),0)
   for(const track of ['ch01','ch04','ch07']) await runChapter(track)
-  await click('#settings')
-  await click('#chaos')
-  await click('#settings')
+  await setSwitch(page,'chaos',false)
   await page.setViewportSize({width:1280,height:720})
   await page.reload()
   await page.evaluate(()=>document.fonts.ready)
@@ -784,12 +802,15 @@ try {
   assert.equal(save.accidentFreeDays,5)
   assert.equal(await page.textContent('#days'),'05')
   assert.equal(await page.locator('.record:visible').count(),4)
+  assert.equal(await page.isChecked('#unlockAll'),false)
+  await checkPart(page,1,true)
   for(const track of core) {
     if(track==='ch07') await click('[data-part="2"]')
     const stat=save.stages[track]
     assert.ok(stat.cleared && stat.bestStreak>0 && stat.plays===1)
     assert.match(await page.innerText('[data-track="'+track+'"] .record'),/✓\s+[SAB]/)
   }
+  await checkPart(page,2,false,1)
   await click('[data-part="1"]')
   assert.equal(await page.locator('#maskToggle').count(),0)
   await wait(350)
@@ -836,21 +857,7 @@ try {
   assert.deepEqual((await saved()).stages.ch01,{...save.stages.ch01,plays:2})
   assert.deepEqual((await saved()).stages.ch04,save.stages.ch04)
   await click('#return')
-  await click('#settings')
-  await click('#chaos')
-  await click('#settings')
-  await click('[data-track="ch02"]')
-  await scene('practice')
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('aside')).opacity==='1',null,{timeout:1200})
-  await checkBroadcast('ch02')
-  await page.waitForFunction(()=>document.querySelectorAll('#chat .row').length===6,null,{timeout:1500})
-  await click('#pause')
-  const paused=await page.innerText('#chat')
-  await wait(1200)
-  assert.equal(await page.innerText('#chat'),paused)
-  await click('#pause')
-  await page.waitForFunction(()=>document.querySelectorAll('#chat .row').length===7,null,{timeout:1500})
-  await click('#leave')
+  await setSwitch(page,'chaos',true)
   await page.setViewportSize({width:390,height:844})
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.setViewportSize({width:1280,height:720})
@@ -859,21 +866,27 @@ try {
   await runSet({page,out,click,clearEvents,events,until,origin,checkCount,readLog})
   const {playPart2}=await import('./smoke-m4.mjs')
   await playPart2(page)
+  await checkPart(page,2,true)
+  await click('[data-part="3"]')
+  await checkPart(page,3,false)
   const {playPart3}=await import('./smoke-m5.mjs')
   await playPart3(page)
+  await checkPart(page,3,true)
   const final=await remix()
   assert.ok(final.allClear)
+  assert.equal(Object.values((await saved()).stages).filter(s=>s.cleared).length,15)
+  assert.equal(await page.isChecked('#unlockAll'),false)
   assert.deepEqual([...consoleErrors,...pageErrors,...httpErrors],[])
   const checks=[
     ['G1','Independent audio banks',log.score.best+' studio hits   /   0 crossovers'],
     ['G2','Input reactions','4 bots × 5 stages   /   whiff & glare'],
     ['G3','Charts & guide','15 tracks + QA cut / rail off'],
     ['G4','Calibration','A/B/C/B/B/C, 4 curtain steps, '+proof.score.best+' cut combo'],
-    ['G5','Public hub and calibration','5 / 5 OPEN × 3, idle 0 bells, manual 24 bells, 8 measured taps'],
+    ['G5','Public hub and calibration','4 / 5 OPEN × 3 → 5 / 5 by toggle or four clears, idle 0 bells, manual 24 bells, 8 measured taps'],
     ['G6','Practice','Five graduations, H1–H6, jitter, right/left chords, touch target, Enter and Tab'],
     ['B1–B5','CH.04 + CH.07','Wrong lane, chord, Space, jitter, multitouch and H demo'],
     ['M2.6','Audio and rendering','OGG main, WAV loops, idle suspend, chat alpha 0.88, sheet classifications and keys'],
-    ['M2.7','Survey and live chat','24 age/privacy rows, 6 feeds, quiet/chaos, pause, cut, clear/retry and full viewport captures'],
+    ['M2.7','Survey and live chat','24 age/privacy rows, 6 feeds, default ON, persisted OFF, pause, cut, clear/retry and full viewport captures'],
     ['M2','Persistence and lanes','5 ranks, CH.04 reload, wrong lane, CH.06 miss line'],
     ['M3','Final remix',final.score.best+' taps, 15 ranks, ALL CLEAR, FEVER and offline celebration']
   ]

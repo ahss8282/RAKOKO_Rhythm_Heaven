@@ -1,6 +1,7 @@
 import { build } from 'vite'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { checkFreshHub, checkPart, setSwitch } from './hub-settings.mjs'
 
 const large={width:1824,height:1005}
 const small={width:1280,height:720}
@@ -56,34 +57,22 @@ async function atlasPanel(page,out) {
 
 export async function hubChecks(page,out,click) {
   assert.deepEqual(await page.locator('[data-level]').allTextContents(),['노말','어려움'])
-  assert.equal(await page.isChecked('#unlockAll'),true)
-  const tracks=[['ch01','ch02','ch06','ch04','remix-1'],['ch07','ch05','ch03','sebae','remix-2'],
-    ['bongpang','ch10','ch11','signoff','final-remix']]
-  for(const [i,open] of tracks.entries()) {
-    await click('[data-part="'+(i+1)+'"]')
-    assert.equal(await page.locator('.channel').count(),5)
-    assert.deepEqual(await page.locator('.channel.open').evaluateAll(nodes=>nodes.map(n=>n.dataset.track)),open)
-    assert.deepEqual(await page.locator('.channel-slot:not(.feature) .code').allTextContents(),
-      [1,2,3,4].map(n=>'CH.'+String(i*4+n).padStart(2,'0')))
-    assert.equal(await page.innerText('#openCount'),open.length+' / 5 OPEN')
-    assert.equal(await page.locator('.locked[aria-disabled=true]').count(),5-open.length)
+  await checkFreshHub(page)
+  await setSwitch(page,'unlockAll',true)
+  for(const part of [1,2,3]) {
+    if(part!==1) await click('[data-part="'+part+'"]')
+    await checkPart(page,part,true)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=720 &&
       document.documentElement.scrollWidth<=1280 && document.querySelector('.feature').offsetHeight>
       2*document.querySelector('.channel-slot').offsetHeight))
-    await page.screenshot({path:resolve(out,'m35-hub-'+(i+1)+'-720.png'),animations:'disabled'})
+    await page.screenshot({path:resolve(out,'m35-hub-'+part+'-720.png'),animations:'disabled'})
   }
-  await click('[data-part="1"]')
-  await click('#settings')
-  await click('#unlockAll')
-  await click('#settings')
-  assert.match(await page.innerText('[data-id="remix-1"]'),/0\/4 클리어 시 해금/)
-  await click('#settings')
-  await click('#unlockAll')
-  await click('#settings')
   await page.setViewportSize(large)
   await page.mouse.move(0,0)
   await page.reload()
   await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.isChecked('#unlockAll'),true)
+  await checkPart(page,1,true)
   await page.locator('[data-id="ch02"]').hover()
   await page.locator('[data-id="ch04"]').focus()
   assert.equal(await page.locator('#chat .row').count(),13)
@@ -109,10 +98,15 @@ export async function hubChecks(page,out,click) {
   assert.equal(await page.locator('#chat .row:last-child b').count(),1)
   assert.match(await page.innerText('#chat'),/<b>.*:unknown:/)
   await atlasPanel(page,out)
+  await setSwitch(page,'unlockAll',false)
+  await checkPart(page,2,false)
   await page.setViewportSize(small)
   await page.mouse.move(0,0)
   await page.reload()
   await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.isChecked('#unlockAll'),false)
+  await checkPart(page,1,false)
+  console.log('Fresh Hub 4 / 5 OPEN × 3, chat ON, broadcast ON → 5 / 5 × 3 → OFF, reloads passed')
 }
 
 export async function runSet({page,out,click,clearEvents,events,until,origin,checkCount,readLog}) {
@@ -121,9 +115,6 @@ export async function runSet({page,out,click,clearEvents,events,until,origin,che
   const {remix1:chart}=await import('data:text/javascript;base64,'+Buffer.from(bundle.output[0].code).toString('base64'))
   await page.setViewportSize(large)
   await click('[data-part="1"]')
-  await click('#settings')
-  await page.check('#chaos')
-  await click('#settings')
   await clearEvents()
   await click('[data-track="remix-1"]')
   const at=await origin(51.2)
@@ -159,7 +150,6 @@ export async function hardProgression({page,out,click,skipTest,readLog,until,sav
     localStorage.setItem('rakoko_rhythm_save_v1',JSON.stringify({
       stages:{ch02:win,ch06:win,ch04:win},accidentFreeDays:3
     }))
-    localStorage.setItem('rakoko.unlockAll','false')
     localStorage.setItem('rakoko.difficulty','expert')
   })
   await page.reload()
@@ -193,8 +183,11 @@ export async function hardProgression({page,out,click,skipTest,readLog,until,sav
   assert.match(await page.innerText('[data-id="ch02"] .record'),/✓ A/)
   assert.match(await page.innerText('[data-id="ch01"] .record'),/★ 어려움/)
   await page.screenshot({path:resolve(out,'records.png'),animations:'disabled'})
+  await click('[data-part="3"]')
+  await checkPart(page,3,false)
+  await setSwitch(page,'unlockAll',true)
+  await checkPart(page,3,true)
   await click('[data-track="final-remix"]')
-  assert.match(await page.innerText('#notice'),/연습하지 않은 채널/)
   await page.waitForSelector('body[data-view="play"] #game')
   await click('#leave')
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import { setSwitch } from './hub-settings.mjs'
 
 const server=await createServer({server:{host:'127.0.0.1',open:false,port:0,hmr:false,watch:null}})
 const viewport={width:1280,height:720}
@@ -17,6 +18,7 @@ try {
   page.on('response',r=>{if(r.status()>=400) errors.push(r.url())})
   page.on('requestfailed',r=>errors.push(r.url()))
   await page.goto(server.resolvedUrls.local[0])
+  await setSwitch(page,'unlockAll',true)
   await page.evaluate(()=>document.fonts.ready)
   const until=sec=>page.waitForFunction(t=>{
     if(!window.song) return false

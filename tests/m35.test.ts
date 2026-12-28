@@ -63,8 +63,7 @@ it('migrates aggregate scores once and gates the first set across both levels',(
   const items=new Map([[SAVE_KEY,JSON.stringify({stages:{ch01:{cleared:true,plays:2,bestRank:'S',bestAccuracy:99}}})]])
   const store={getItem:(k:string)=>items.get(k)??null,setItem:(k:string,v:string)=>{items.set(k,v)}}
   const save=new SaveStore(store)
-  expect(save.remixUnlocked).toBe(true)
-  save.setUnlockAll(false)
+  expect(save.unlockAll).toBe(false)
   expect(save.remixUnlocked).toBe(false)
   expect(save.record('ch01',{accuracy:84.99,best:3},'hard').clear).toBe(false)
   for(const id of firstSet.slice(1)) expect(save.record(id,{accuracy:85,best:5},'hard').clear).toBe(true)
