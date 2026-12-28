@@ -1,0 +1,47 @@
+{
+  "track": "ch07",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -15.8,
+      "dBTP": -2.3,
+      "sha256": "78ca37d68c32f841d47e46461d2bf1e87fa1e8b0df70a36188ecc793fbc4889a"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -15.8,
+      "dBTP": -2.3,
+      "sha256": "0d601e683dfe7e9fedc4ae41fb6f98171e9dcdce306e2618da923f8743c98f65"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -16.1,
+      "dBTP": -3.2,
+      "sha256": "cf05c3852dc1ddc34abf87162925dcb60faf0135bb095d665026874dc17f6d7c"
+    }
+  },
+  "cues": [
+    "cue_ch07_left",
+    "cue_ch07_right",
+    "cue_ch07_left_dbl",
+    "cue_ch07_right_dbl",
+    "hit_ch07_left",
+    "hit_ch07_right",
+    "hit_ch07_miss",
+    "hit_ch07_wrong",
+    "hit_ch07_whiff",
+    "hit_ch07_mine_plant",
+    "hit_ch07_mine_boom"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

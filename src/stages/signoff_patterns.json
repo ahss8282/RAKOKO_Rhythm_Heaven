@@ -1,0 +1,23 @@
+{
+  "bpm": 150, "length": 16, "sections": ["A","A","B","B","C","C"],
+  "patterns": {
+    "A": {
+      "title": "방종 반대 민원",
+      "hint": "민원서가 도착하면 하나, 둘, 셋에 D / J / → 로 반려!",
+      "calls": {"cue_signoff_paper":[0,4,8,12]},
+      "right": [2,6,10,14]
+    },
+    "B": {
+      "title": "두 장 반려 · 감사 편지",
+      "hint": "두 장이면 셋, 넷에 오른쪽 두 번! 감사 편지는 셋에 A / ← 로 처리 완료♡",
+      "calls": {"cue_signoff_paper":[0,1,8,9], "cue_signoff_thanks":[4,12]},
+      "left": [6,14], "right": [2,3,10,11]
+    },
+    "C": {
+      "title": "정장 뽀뽀 시위대",
+      "hint": "반려는 오른쪽, 뽀뽀는 왼쪽 두 번! 이어서 한 박씩 우, 좌, 딸깍 다음 박에 우!",
+      "calls": {"cue_signoff_paper":[0,8], "cue_signoff_kiss":[4,5,10], "cue_signoff_mic_click":[14]},
+      "left": [6,7,11], "right": [2,9,15]
+    }
+  }
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14161D">
+  <link rel="icon" href="%BASE_URL%assets/hd-idle.webp">
+  <title>라코코의 무사고 리듬방송</title>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brand" aria-label="방송 허브로">
+      <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M15 3l8 8 9-9" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/><path d="M2 18Q2 10 10 10H38Q46 10 46 18V33Q46 41 38 41H10Q2 41 2 33Z" fill="currentColor"/><path d="M12 26h4l3-7 5 14 5-17 3 10h4" fill="none" stroke="#14161D" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/></svg>
+      <span>라코코의 무사고 <b>리듬방송</b></span>
+    </button>
+    <nav aria-label="방송 설정">
+      <button id="volume" aria-label="소리 끄기" class="icon-btn"><i data-lucide="volume-2"></i></button>
+      <span class="divider"></span>
+      <button id="sync" aria-haspopup="dialog" aria-controls="modal"><i data-lucide="audio-lines"></i>SYNC <span id="offset">0ms</span></button>
+      <button id="settings" aria-label="설정" class="icon-btn" aria-expanded="false"><i data-lucide="settings"></i></button>
+      <section id="preferences" hidden>
+        <h3>방송 설정</h3>
+        <label>방송용 전체 해금<input type="checkbox" id="unlockAll" role="switch" checked></label>
+        <label>플레이 중 방해 채팅<input type="checkbox" id="chaos" role="switch"></label>
+        <small>켜면 채팅이 더 밝고 빠르게 올라와요.</small>
+        <label>박자 보조 바 (접근성)<input type="checkbox" id="assistRail" role="switch"></label>
+        <label><span>60 FPS 절전 모드 <small>(방송 동시 시청 추천)</small></span><input type="checkbox" id="fps60" role="switch"></label>
+        <label>전체 음량<input type="range" min="0" max="100" value="80" id="level"></label>
+      </section>
+    </nav>
+  </header>
+  <div class="layout">
+    <main>
+      <section class="stream-info">
+        <img class="avatar" src="%BASE_URL%assets/avatar-debut.webp" alt="">
+        <div class="titles">
+          <div><span class="live" id="liveBadge">LIVE</span><h1 id="title"></h1></div>
+          <div class="metadata"><strong>라코코</strong><i data-lucide="badge-check"></i><i data-lucide="users-round"></i><span>1,284명 시청 중</span><span class="dot"></span><time id="timer">00:00:00</time></div>
+        </div>
+        <div class="counter"><i data-lucide="shield-check"></i><span>무사고</span><div id="days"></div><span>일 차</span></div>
+      </section>
+      <section id="hub">
+        <div class="section-label">
+          <div id="parts" role="tablist" aria-label="방송 파트">
+            <button role="tab" data-part="1" aria-controls="channels"><b>PART 1</b> 신입 방송국</button>
+            <button role="tab" data-part="2" aria-controls="channels"><b>PART 2</b> 본격 방송 사고</button>
+            <button role="tab" data-part="3" aria-controls="channels"><b>PART 3</b> 심야 &amp; 피날레</button>
+          </div>
+          <span id="allClear" hidden>👑 ALL CLEAR</span><span class="open-count" id="openCount"></span>
+        </div>
+        <div id="channels" role="tabpanel"></div>
+        <div class="controls">
+          <div class="levels"><strong><i data-lucide="signal"></i>난이도</strong>
+            <div class="options" aria-label="난이도">
+              <button data-level="normal" aria-pressed="true" title="Perfect ±75ms · Good ±145ms · 75% 클리어">노말</button>
+              <button data-level="hard" aria-pressed="false" title="Perfect ±28ms · Good ±55ms · 85% 클리어">어려움</button>
+            </div>
+          </div>
+          <div class="key-guide"><kbd>Space</kbd>/<kbd>A</kbd> 리듬 입력 <kbd>Enter</kbd> 연습 스킵</div>
+        </div>
+        <footer>비영리 팬게임 · 원작 캐릭터/세계관 © 라코코(RAKOKO)</footer>
+      </section>
+      <section id="play" hidden>
+        <div class="screen">
+          <canvas width="1280" height="720" aria-label="리듬 게임 화면" id="game"></canvas>
+          <button id="demoHold" aria-label="H / 우클릭 꾹 시범 보기" hidden></button>
+        </div>
+        <div class="playbar">
+          <button class="sub" id="leave"><i data-lucide="arrow-left"></i>허브로 <kbd>Esc</kbd></button>
+          <div id="hint"></div>
+          <button class="sub" id="skip"><kbd>Enter/Tab</kbd> 바로 본방송</button>
+          <span id="clockRead"></span>
+        </div>
+      </section>
+      <section id="result" hidden></section>
+      <div role="status" id="notice" hidden></div>
+    </main>
+    <aside>
+      <div class="chat-head"><i data-lucide="messages-square"></i><h2>실시간 채팅</h2><span class="online"></span><button aria-label="채팅 일시 정지" id="pause" class="icon-btn"><i data-lucide="pause"></i></button></div>
+      <div id="chatChannel"></div>
+      <div id="chat"></div>
+      <div class="compose">
+        <div id="picker" role="group" aria-label="이모티콘 선택" hidden></div>
+        <form id="send">
+          <input id="message" aria-label="채팅 메시지" maxlength="65" placeholder="채팅을 입력해주세요" autocomplete="off">
+          <button type="button" id="sticker" aria-label="이모티콘 선택" aria-controls="picker" aria-expanded="false"><i data-lucide="smile"></i></button>
+          <button aria-label="채팅 보내기"><i data-lucide="send-horizontal"></i></button>
+        </form>
+      </div>
+    </aside>
+  </div>
+  <dialog id="modal" aria-labelledby="syncTitle" aria-describedby="readout">
+    <div class="modal-title"><i data-lucide="audio-lines"></i><h2 id="syncTitle">오디오 싱크 조절</h2>
+      <button class="icon-btn" id="close" aria-label="닫기"><i data-lucide="x"></i></button></div>
+    <p class="instructions">박자에 맞춰 <kbd>A</kbd> 또는 키몽이를 <strong>8번</strong> 눌러주세요</p>
+    <div class="meter">
+      <span><i data-lucide="timer"></i> <b id="seconds">12</b>초</span><span>120 BPM</span>
+      <button id="drum" aria-label="박자 입력"><span id="ring"></span><img src="%BASE_URL%assets/hd-idle.webp" alt="키몽이"></button>
+    </div>
+    <div id="taps"></div><div id="readout" role="status"></div>
+    <div class="scale">
+      <div id="paws"></div><i></i>
+      <input type="range" id="offsetSlider" aria-label="싱크 보정 (ms)" min="-150" max="150" step="5" value="0">
+    </div>
+    <div class="ticks"><span>−150ms</span><span>0ms</span><span>+150ms</span></div>
+    <div class="adjust"><button id="minus">−5ms</button><strong id="draft"></strong><button id="plus">+5ms</button>
+      <button id="reset"><i data-lucide="rotate-ccw"></i>0ms 초기화</button></div>
+    <div class="tip"><i data-lucide="lightbulb"></i> OBS 모니터링이나 블루투스 기기는 소리가 늦게 들릴 수 있어요.</div>
+    <div class="actions">
+      <button id="again" class="primary" autofocus>측정 시작</button>
+      <button id="apply" class="sub"><i data-lucide="check"></i>적용하기</button>
+    </div>
+  </dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

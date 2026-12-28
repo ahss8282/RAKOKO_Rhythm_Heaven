@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T05:55:03.613806+00:00",
+  "approved": false,
+  "track": "ch07",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Driving arcade synth-funk workshop groove with punchy kick-snare drive, rubbery electric bass, tight clavinet chops and stereo synth pads. Leave space on beats three and four for metallic left and heavy right hits. In the last eight bars lighten alternate bars for replies. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "849a8b9c76b0f4557e16de32131022000adb0c5cfac5a6dcd7b8200940893687",
+  "raw_sha256": "3662e3b954d1221ea6532d090e336f79ac7d0fbaf091d89f5fc7dc205678993f",
+  "interaction_id": "v1_ChdLUVV1YTltbEdhQ3IwLWtQb2VLTzRBSRIXS1FVdWE5bWxHYUNyMC1rUG9lS080QUk",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 622
+  }
+}

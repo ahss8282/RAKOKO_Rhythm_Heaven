@@ -1,0 +1,72 @@
+{
+  "ch01": [
+    "cue_ch01_tick_1", "cue_ch01_tick_2", "cue_ch01_tick_3", "cue_ch01_hold",
+    "hit_ch01_onair", "hit_ch01_miss", "hit_ch01_whiff"
+  ],
+  "ch04": [
+    "cue_ch04_reward", "cue_ch04_imcha", "cue_ch04_yeongcha",
+    "hit_ch04_reward", "hit_ch04_imcha", "hit_ch04_yeongcha",
+    "react_ch04_pass", "hit_ch04_wrong", "hit_ch04_miss", "hit_ch04_whiff"
+  ],
+  "ch07": [
+    "cue_ch07_left", "cue_ch07_right", "cue_ch07_left_dbl", "cue_ch07_right_dbl",
+    "hit_ch07_left", "hit_ch07_right", "hit_ch07_miss", "hit_ch07_wrong", "hit_ch07_whiff",
+    "hit_ch07_mine_plant", "hit_ch07_mine_boom"
+  ],
+  "ch05": [
+    "cue_ch05_dono_1", "cue_ch05_dono_2_v2", "cue_ch05_meal", "cue_ch05_slip_1", "cue_ch05_slip_2",
+    "hit_ch05_nod", "hit_ch05_cringe_1", "hit_ch05_cringe_2", "hit_ch05_crack", "hit_ch05_wrong", "hit_ch05_miss", "hit_ch05_whiff"
+  ],
+  "ch03": [
+    "cue_ch03_west_calm", "cue_ch03_east_calm",
+    "cue_ch03_climb_dragon", "cue_ch03_climb_tiger", "react_ch03_boarded",
+    "hit_ch03_cheer", "hit_ch03_blue", "hit_ch03_train", "react_ch03_blue", "hit_ch03_wrong", "hit_ch03_miss", "hit_ch03_whiff"
+  ],
+  "sebae": [
+    "cue_sebae_prep", "cue_sebae_queue", "cue_sebae_rush",
+    "hit_sebae_down", "hit_sebae_up", "hit_sebae_bow", "hit_sebae_pouch", "hit_sebae_miss", "hit_sebae_whiff"
+  ],
+  "bongpang": [
+    "cue_bongpang_paper", "cue_bongpang_latch", "cue_bongpang_glass",
+    "hit_bongpang_figure", "hit_bongpang_phone", "hit_bongpang_bottle",
+    "hit_bongpang_carton", "hit_bongpang_case", "hit_bongpang_crate",
+    "react_bongpang_complete", "react_bongpang_college", "hit_bongpang_miss", "hit_bongpang_whiff"
+  ],
+  "ch10": [
+    "cue_ch10_o", "cue_ch10_x", "cue_ch10_setup", "cue_ch10_open",
+    "hit_ch10_buzz_o", "hit_ch10_buzz_x", "hit_ch10_install", "hit_ch10_confirm", "hit_ch10_launch",
+    "react_ch10_giteuk", "hit_ch10_miss", "hit_ch10_wrong", "hit_ch10_whiff"
+  ],
+  "ch11": [
+    "cue_ch11_ball", "cue_ch11_double", "cue_ch11_vibrato", "cue_ch11_rise_1", "cue_ch11_rise_2", "cue_ch11_rise_3",
+    "hit_ch11_bounce", "hit_ch11_double", "hit_ch11_me", "hit_ch11_e", "hit_ch11_high",
+    "hit_ch11_miss", "hit_ch11_whiff"
+  ],
+  "signoff": [
+    "cue_signoff_paper", "cue_signoff_thanks", "cue_signoff_kiss", "cue_signoff_mic_click",
+    "hit_ch12_stamp", "hit_signoff_stamp", "hit_signoff_heart", "hit_signoff_offline",
+    "hit_signoff_miss", "hit_signoff_wrong", "hit_signoff_whiff"
+  ],
+  "ch02": [
+    "cue_ch02_bell", "cue_ch02_bell_1", "cue_ch02_bell_2", "cue_ch02_onyx", "cue_ch02_shy", "cue_ch02_hush", "anchor_ch02_tick",
+    "hit_ch02_perfect_1", "hit_ch02_perfect_2", "hit_ch02_good_early", "hit_ch02_good_late",
+    "hit_ch02_miss", "hit_ch02_whiff", "react_ch02_phrase_clear"
+  ],
+  "ch06": [
+    "cue_ch06_ding_1", "cue_ch06_ding_2", "cue_ch06_once_more", "cue_ch06_walk_call",
+    "cue_ch06_step_count", "cue_ch06_auto_npose", "cue_ch06_auto_done",
+    "hit_ch06_npose", "hit_ch06_step_l", "hit_ch06_step_r",
+    "hit_ch06_curtain_l", "hit_ch06_curtain_r", "hit_ch06_complete",
+    "hit_ch06_barely", "hit_ch06_miss"
+  ],
+  "final-remix": [
+    "cue_cameo_snap", "cue_ch03_fortune", "hit_ch03_win", "hit_ch03_lose",
+    "cue_ch05_chat", "hit_ch05_imcha", "hit_ch05_yeongcha", "hit_ch05_reward",
+    "cue_ch08_count", "hit_ch08_seat", "cue_ch09_crash", "hit_ch09_run",
+    "cue_ch10_app", "hit_ch10_ok", "hit_ch10_cancel", "cue_ch11_karaoke", "hit_ch11_jump",
+    "cue_ch12_petition", "hit_ch12_stamp", "sfx_ch12_crt_off", "cue_ch12_mic_click", "hit_ch12_encore"
+  ],
+  "transitions": ["trn_drum_fill", "trn_channel_zap", "trn_cymbal_rise"],
+  "polished": ["cue_ch02_shy", "cue_sebae_rush", "hit_ch07_left", "hit_ch07_right", "hit_ch07_mine_plant"],
+  "ui": ["ui_practice_ok", "ui_practice_retry", "ui_count_tick", "ui_count_go", "sfx_demo_click"]
+}

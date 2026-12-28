@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T12:33:39.340138+00:00",
+  "approved": false,
+  "track": "remix-1",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 51.2 second timeline. Preserve every downbeat, 32 bars, strict 150 BPM, 4/4, no pickup or outro, B minor / D major. Instrumental only. Keep 1-4 kHz clear for live game responses. Live TV studio medley. Bars 1-4 D major brass countdown, 5-8 B minor plucked electro swing, 9-12 B minor syncopated calibration pop, 13-16 D major marimba and pizzicato. Relay in that same order: bars 17-18 brass, 19-20 plucked strings, 21-24 electro-pop, 25-28 marimba. Bars 29-32 FEVER: full band and horns, decisive D major cadence. Keep a dry quarter pulse through every cut, no breaks, fades, voices or sound effects. Stereo 48 kHz.",
+  "guide_sha256": "637afc1df80eeb411dd25f53c2835be3d54606603755307b80848b583cc969b9",
+  "raw_sha256": "f7e3cc85ed74b98a305d044b7b2bdf431fcdaddbe4e40705b20ea1eda356fade",
+  "interaction_id": "v1_ChdqV0l1YTZUU0NhN1o5dE1QNUllRXVBbxIXaldJdWE2VFNDYTdaOXRNUDVJZUV1QW8",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 4
+  }
+}

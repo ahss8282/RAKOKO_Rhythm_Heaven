@@ -1,0 +1,23 @@
+{
+  "bpm": 150, "length": 16, "sections": ["A","A","B","C","C","C"],
+  "patterns": {
+    "A": {
+      "title": "기특벨 · O / X",
+      "hint": "셋에 [ O ] A / ← 또는 [ X ] D / J / →",
+      "calls": {"cue_ch10_o":[0,8], "cue_ch10_x":[4,12]},
+      "left": [2,10], "right": [6,14]
+    },
+    "B": {
+      "title": "기특벨 · 셋, 넷!",
+      "hint": "셋, 넷에 왼쪽부터 하나씩! [ O ] A / ←  ·  [ X ] D / J / →",
+      "calls": {"cue_ch10_o":[0,5,8,9], "cue_ch10_x":[1,4,12,13]},
+      "left": [2,7,10,11], "right": [3,6,14,15]
+    },
+    "C": {
+      "title": "딴겜 설치 사고",
+      "hint": "설치(A) · 확인(D)  |  셋, 넷에 A→D / D→A / A→D",
+      "calls": {"cue_ch10_setup":[0,5,8], "cue_ch10_open":[1,4,9]},
+      "left": [2,7,10], "right": [3,6,11]
+    }
+  }
+}

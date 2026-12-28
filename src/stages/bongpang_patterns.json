@@ -1,0 +1,26 @@
+{
+  "bpm": 150, "length": 16, "sections": ["A","A","B","B","C","C"],
+  "patterns": {
+    "A": {
+      "title": "임포텐트 레이지 포장",
+      "product": "figure", "container": "carton", "columns": 4, "rows": 2,
+      "hint": "종이 소리 다음 박부터 두 번씩! A / Space / 클릭으로 피규어 8개를 담아요.",
+      "calls": {"cue_bongpang_paper":[0,4,8,12]},
+      "taps": [1,2,5,6,9,10,13,14]
+    },
+    "B": {
+      "title": "휴대폰 포장",
+      "product": "phone", "container": "case", "columns": 5, "rows": 2,
+      "hint": "딸깍 두 번 듣고 다음 박부터 A 다섯 번! 휴대폰 두 줄을 채워요.",
+      "calls": {"cue_bongpang_latch":[0,1,8,9]},
+      "taps": [2,3,4,5,6,10,11,12,13,14]
+    },
+    "C": {
+      "title": "피스와서 맥주 포장",
+      "product": "bottle", "container": "crate", "columns": 4, "rows": 3,
+      "hint": "짠! 다음 박부터 A 네 번으로 한 줄씩. 병 소리가 날 때마다 한 박 쉬어요.",
+      "calls": {"cue_bongpang_glass":[0,5,10]},
+      "taps": [1,2,3,4,6,7,8,9,11,12,13,14]
+    }
+  }
+}

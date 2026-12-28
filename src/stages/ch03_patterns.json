@@ -1,0 +1,30 @@
+{
+  "bpm": 150, "length": 16, "sections": ["A","A","B","B","C","C"],
+  "animals": ["쥐","소","호랑이","토끼","용","뱀","말","양","원숭이","닭","개","돼지"],
+  "signs": ["rat","ox","tiger","rabbit","dragon","snake","horse","sheep","monkey","rooster","dog","pig"],
+  "ranks": [8,5,7,6,1,12,4,9,2,3,11,10],
+  "patterns": {
+    "A": {
+      "title": "곤방요루 · 띠별 발표",
+      "hint": "두 박 듣고 셋에! 올라가면 서부 A / ←, 내려가면 동부 D / J / →",
+      "decks": [["dragon","rat","snake","ox"],["rooster","dog","sheep","rabbit"]],
+      "calls": {"cue_ch03_west_calm":[0,12], "cue_ch03_east_calm":[4,8]},
+      "left": [2,14], "right": [6,10]
+    },
+    "B": {
+      "title": "어흐아사 · 띠별 순위",
+      "hint": "셋에 반응! 동부 추락 D / J / →, 서부 진입 A / ← 를 번갈아 눌러요",
+      "decks": [["pig","horse","rat","monkey"],["snake","rooster","dog","rabbit"]],
+      "calls": {"cue_ch03_east_calm":[0,8], "cue_ch03_west_calm":[4,12]},
+      "left": [6,14], "right": [2,10]
+    },
+    "C": {
+      "title": "7위 → 6위 서부 막차!",
+      "hint": "동부, 서부는 셋에 한 번씩! 기적이 울리면 넷, 하나에 A / ← 두 번!",
+      "decks": [["sheep","ox","dragon"],["pig","dragon","tiger"]],
+      "calls": {"cue_ch03_east_calm":[0], "cue_ch03_west_calm":[4], "cue_ch03_climb_dragon":[8]},
+      "secondCalls": {"cue_ch03_east_calm":[0], "cue_ch03_west_calm":[4], "cue_ch03_climb_tiger":[8]},
+      "left": [6,11,12], "right": [2]
+    }
+  }
+}

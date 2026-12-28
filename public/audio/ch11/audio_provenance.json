@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-26T07:57:57.716889+00:00",
+  "approved": false,
+  "track": "ch11",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Glittering late-80s / early-90s synth-pop karaoke club. Elastic octave synth bass, snappy gated backbeat, wide chorus keys and glassy stereo arpeggios. Bars 1–8 breathe on beat three. Bars 9–16 bring tighter double offbeats. Bars 17–24 open into an exuberant high-register chorus with soaring analog pads. Give the first three beats of every response bar space for game taps. No vocals, lyrics, crowd or animal sounds. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "f1f1c12c76061fbb7a947b3d8a04133fc21c562d84d54af951620c92930cfb52",
+  "raw_sha256": "f9bcad48f4d18644266d5b47a39fa7e19e659a2aa6c18a774d62f76bd330aa45",
+  "interaction_id": "v1_ChdlWE12YV9udExvcVkwLWtQallqYmdRYxIXZVhNdmFfbnRMb3FZMC1rUGpZamJnUWM",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 4
+  }
+}

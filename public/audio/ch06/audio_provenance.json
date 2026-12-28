@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-27T13:17:50.690870+00:00",
+  "approved": false,
+  "track": "ch06",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Straight four-on-the-floor upbeat studio marching pop, D major, strict 150 BPM, 24 bars. Punchy even quarter kicks, dry snare-clap on beats 2 and 4, steady on-beat walking bass. No syncopated bass, no offbeat muted guitar, no funk chops, no swing. Six four-bar cycles. Count each cycle from zero. Bright brass-synth stop-hits on pose 2 and completion 14. Cycles 3 and 6 leave beat 3 clear for a call and repeat the pose hit on beat 6. In bar 3 of every cycle (8-11), kick and bass only, sparse 1-4 kHz pocket for four footsteps. First four bars loop seamlessly. Instrumental only. No breaks, fades, vocals or sound effects.",
+  "guide_sha256": "04db5ce99db1d1622f79dc19bfab0c36590a07d4bf3dd09c984b137f33fee1fb",
+  "raw_sha256": "d951c4a71fad991db9d8b0e998d005643e9c4b04859ea9f7b4a3fc8c995092c9",
+  "interaction_id": "v1_Chc3QTh4YTQyak12elk5dE1QenZXbzZBRRIXN0E4eGE0MmpNdnpZOXRNUHp2V282QUU",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 9
+  }
+}

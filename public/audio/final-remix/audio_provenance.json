@@ -1,0 +1,120 @@
+{
+  "provider": "lyria4-medley",
+  "model": "lyria-4",
+  "approved": false,
+  "track": "final-remix",
+  "guide_sha256": "76f24f33d31bf2d5f9b23e8ca1c6c83cfe293cf17475410156d355b3639e1768",
+  "bpm": 150,
+  "closing": {
+    "blackout": 432,
+    "click": 435,
+    "cover": 436
+  },
+  "sources": {
+    "ch01": "5ead5d3ebb5bc7c4031ce5bb1d8e8a55b4acaff230cd2ce17ad548ff36127fb6",
+    "ch02": "1f13ebcaf5a1fcfd28baaf7765ff45a48c9e220d436470473d33997f4d24ca4d",
+    "ch06": "f3e3814fdde3a6e23bf9917ddb3b3715ff16d0090181b5925b63a51ee42b96f4",
+    "ch04": "dea8c1112f6d2f7c7b1e0251a9301a7270175658a3626eac69dd7345d39e081f",
+    "ch07": "78ca37d68c32f841d47e46461d2bf1e87fa1e8b0df70a36188ecc793fbc4889a",
+    "ch05": "e85ff4c695f255400dedc715cd454826b20825d042e0ab1d5f02fb0952efd65f",
+    "ch03": "a79d308a847f0b16c55e524fa7eb2cc6fdd593c25e95389f6a965f4ec6cb972d",
+    "sebae": "48b9860b1dd3395aed28856945ed061c86d5923aa921c6ffc2c261133ad84e01",
+    "bongpang": "90537b1cf8ea2c2a0860120a0a9da466f7e9fc15e6ba862a44e9fb7c71a7dfe3",
+    "ch10": "1bb61c557764dcc342fa1f1eb08b85047022b99f37b6c00c31783af0913ac245",
+    "ch11": "2da9a4da7b022ca2b1188a5a4e03fe1beb5dab1164ce35b4b9899225a2c65474",
+    "signoff": "16973a11773e6f98d7deb4677fba435e38ed1ffce8edacbb0a875df06dbde0b4"
+  },
+  "edits": [
+    {
+      "track": "ch01",
+      "sourceFrame": 0,
+      "startFrame": 0,
+      "frames": 614400
+    },
+    {
+      "track": "ch02",
+      "sourceFrame": 1228800,
+      "startFrame": 614400,
+      "frames": 614400
+    },
+    {
+      "track": "ch06",
+      "sourceFrame": 307200,
+      "startFrame": 1228800,
+      "frames": 614400
+    },
+    {
+      "track": "ch04",
+      "sourceFrame": 921600,
+      "startFrame": 1843200,
+      "frames": 614400
+    },
+    {
+      "track": "ch07",
+      "sourceFrame": 614400,
+      "startFrame": 2457600,
+      "frames": 614400
+    },
+    {
+      "track": "ch05",
+      "sourceFrame": 614400,
+      "startFrame": 3072000,
+      "frames": 614400
+    },
+    {
+      "track": "ch03",
+      "sourceFrame": 1228800,
+      "startFrame": 3686400,
+      "frames": 614400
+    },
+    {
+      "track": "sebae",
+      "sourceFrame": 921600,
+      "startFrame": 4300800,
+      "frames": 614400
+    },
+    {
+      "track": "bongpang",
+      "sourceFrame": 921600,
+      "startFrame": 4915200,
+      "frames": 614400
+    },
+    {
+      "track": "ch10",
+      "sourceFrame": 921600,
+      "startFrame": 5529600,
+      "frames": 614400
+    },
+    {
+      "track": "ch11",
+      "sourceFrame": 1228800,
+      "startFrame": 6144000,
+      "frames": 614400
+    },
+    {
+      "track": "signoff",
+      "sourceFrame": 614400,
+      "startFrame": 6758400,
+      "frames": 614400
+    },
+    {
+      "track": "ch01",
+      "sourceFrame": 614400,
+      "startFrame": 7372800,
+      "frames": 614400
+    },
+    {
+      "track": "signoff",
+      "sourceFrame": 1228800,
+      "startFrame": 7987200,
+      "frames": 614400
+    },
+    {
+      "track": "ch01",
+      "sourceFrame": 998400,
+      "startFrame": 8371200,
+      "frames": 230400
+    }
+  ],
+  "crossfadeFrames": 1440
+}

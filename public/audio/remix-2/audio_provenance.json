@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T14:44:24.215046+00:00",
+  "approved": false,
+  "track": "remix-2",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 51.2 second timeline. Preserve every downbeat, 32 bars, strict 150 BPM, 4/4, no pickup or outro, B minor / D major. Instrumental only. Keep 1-4 kHz clear for live game responses. 32-bar PART 2 live relay. Bars 1–4 RTS synth-funk with clavinet, 5–8 retro TV brass funk, 9–12 twilight city-pop piano, 13–16 festive Korean gayageum and janggu pop. Quick relay: 17–18 RTS, 19–20 brass, 21–24 city-pop, 25–28 Korean folk-pop. 29–32 FEVER LIVE grand variety brass finale in D major. Leave the first three beats of brass bars open in 1–4 kHz for donations. Punchy quarters across cuts. No SFX or voices.",
+  "guide_sha256": "dd05d19d4aebf74aaa2289ec09fef26b79104c86cb57381026a1738fe22d8c01",
+  "raw_sha256": "32cd3f4482ee61f601ae539dfc65553f7d0badbdf51788e76871afc58da3b751",
+  "interaction_id": "v1_ChdOWUV1YTdpc0ZlbWk5dE1QcUl2bnFRSRIXTllFdWE3aXNGZW1pOXRNUHFJdm5xUUk",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 4
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-26T07:58:26.451969+00:00",
+  "approved": false,
+  "track": "signoff",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Warm late-night lo-fi city-pop broadcast. Soft brushed snare, rounded electric bass, intimate electric piano major sevenths and clean palm-muted guitar. Bars 9–16 answer with paired rim clicks. Bars 17–23 swell to a triumphant mint finale with luminous strings and warm ninths. Bar 24 pulls back to the faintest pulse until a soft D major chord on beat four. No tape drift, voices, vocals or lyrics. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "d2d243448ec17f9bdb555896eabf9ee59a94552b3e6e25a7ff6f76ca2a7972c7",
+  "raw_sha256": "4f89ecada633c05aca2733945b921e8cd6af860b7cd93e24010b08513044fe25",
+  "interaction_id": "v1_ChdsWE12YTczak00U3MxZThQdGZ5czRRaxIXbFhNdmE3M2pNNFNzMWU4UHRmeXM0UWs",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 13
+  }
+}

@@ -1,0 +1,684 @@
+{
+  "file": "sfx.wav",
+  "sampleRate": 48000,
+  "channels": 2,
+  "sha256": "a3721529b8195f79827015f2d999dd067d6b06e08e5362cc76df78c63fffbe39",
+  "cues": {
+    "cue_ch01_tick_1": {
+      "startFrame": 0,
+      "frames": 6048
+    },
+    "cue_ch01_tick_2": {
+      "startFrame": 6048,
+      "frames": 6048
+    },
+    "cue_ch01_tick_3": {
+      "startFrame": 12096,
+      "frames": 6048
+    },
+    "cue_ch01_hold": {
+      "startFrame": 18144,
+      "frames": 10608
+    },
+    "hit_ch01_onair": {
+      "startFrame": 28752,
+      "frames": 11808
+    },
+    "hit_ch01_miss": {
+      "startFrame": 40560,
+      "frames": 10848
+    },
+    "hit_ch01_whiff": {
+      "startFrame": 51408,
+      "frames": 3120
+    },
+    "cue_ch04_reward": {
+      "startFrame": 54528,
+      "frames": 14640
+    },
+    "cue_ch04_imcha": {
+      "startFrame": 69168,
+      "frames": 11664
+    },
+    "cue_ch04_yeongcha": {
+      "startFrame": 80832,
+      "frames": 11040
+    },
+    "hit_ch04_reward": {
+      "startFrame": 91872,
+      "frames": 13248
+    },
+    "hit_ch04_imcha": {
+      "startFrame": 105120,
+      "frames": 7680
+    },
+    "hit_ch04_yeongcha": {
+      "startFrame": 112800,
+      "frames": 10080
+    },
+    "react_ch04_pass": {
+      "startFrame": 122880,
+      "frames": 9024
+    },
+    "hit_ch04_wrong": {
+      "startFrame": 131904,
+      "frames": 10368
+    },
+    "hit_ch04_miss": {
+      "startFrame": 142272,
+      "frames": 7536
+    },
+    "hit_ch04_whiff": {
+      "startFrame": 149808,
+      "frames": 4464
+    },
+    "cue_ch07_left": {
+      "startFrame": 154272,
+      "frames": 7584
+    },
+    "cue_ch07_right": {
+      "startFrame": 161856,
+      "frames": 7584
+    },
+    "cue_ch07_left_dbl": {
+      "startFrame": 169440,
+      "frames": 12192
+    },
+    "cue_ch07_right_dbl": {
+      "startFrame": 181632,
+      "frames": 12192
+    },
+    "hit_ch07_left": {
+      "startFrame": 193824,
+      "frames": 8928
+    },
+    "hit_ch07_right": {
+      "startFrame": 202752,
+      "frames": 8928
+    },
+    "hit_ch07_miss": {
+      "startFrame": 211680,
+      "frames": 8112
+    },
+    "hit_ch07_wrong": {
+      "startFrame": 219792,
+      "frames": 11808
+    },
+    "hit_ch07_whiff": {
+      "startFrame": 231600,
+      "frames": 7440
+    },
+    "hit_ch07_mine_plant": {
+      "startFrame": 239040,
+      "frames": 13056
+    },
+    "hit_ch07_mine_boom": {
+      "startFrame": 252096,
+      "frames": 16521
+    },
+    "cue_ch05_dono_1": {
+      "startFrame": 268617,
+      "frames": 33303
+    },
+    "cue_ch05_dono_2_v2": {
+      "startFrame": 301920,
+      "frames": 33108
+    },
+    "cue_ch05_meal": {
+      "startFrame": 335028,
+      "frames": 32785
+    },
+    "cue_ch05_slip_1": {
+      "startFrame": 367813,
+      "frames": 34424
+    },
+    "cue_ch05_slip_2": {
+      "startFrame": 402237,
+      "frames": 36192
+    },
+    "hit_ch05_nod": {
+      "startFrame": 438429,
+      "frames": 7056
+    },
+    "hit_ch05_cringe_1": {
+      "startFrame": 445485,
+      "frames": 11040
+    },
+    "hit_ch05_cringe_2": {
+      "startFrame": 456525,
+      "frames": 21910
+    },
+    "hit_ch05_crack": {
+      "startFrame": 478435,
+      "frames": 15921
+    },
+    "hit_ch05_wrong": {
+      "startFrame": 494356,
+      "frames": 11328
+    },
+    "hit_ch05_miss": {
+      "startFrame": 505684,
+      "frames": 7632
+    },
+    "hit_ch05_whiff": {
+      "startFrame": 513316,
+      "frames": 3744
+    },
+    "cue_ch03_west_calm": {
+      "startFrame": 517060,
+      "frames": 29477
+    },
+    "cue_ch03_east_calm": {
+      "startFrame": 546537,
+      "frames": 29821
+    },
+    "cue_ch03_climb_dragon": {
+      "startFrame": 576358,
+      "frames": 24432
+    },
+    "cue_ch03_climb_tiger": {
+      "startFrame": 600790,
+      "frames": 26253
+    },
+    "react_ch03_boarded": {
+      "startFrame": 627043,
+      "frames": 23718
+    },
+    "hit_ch03_cheer": {
+      "startFrame": 650761,
+      "frames": 10464
+    },
+    "hit_ch03_blue": {
+      "startFrame": 661225,
+      "frames": 7584
+    },
+    "hit_ch03_train": {
+      "startFrame": 668809,
+      "frames": 17808
+    },
+    "react_ch03_blue": {
+      "startFrame": 686617,
+      "frames": 17280
+    },
+    "hit_ch03_wrong": {
+      "startFrame": 703897,
+      "frames": 11808
+    },
+    "hit_ch03_miss": {
+      "startFrame": 715705,
+      "frames": 7632
+    },
+    "hit_ch03_whiff": {
+      "startFrame": 723337,
+      "frames": 3744
+    },
+    "cue_sebae_prep": {
+      "startFrame": 727081,
+      "frames": 10560
+    },
+    "cue_sebae_queue": {
+      "startFrame": 737641,
+      "frames": 11760
+    },
+    "cue_sebae_rush": {
+      "startFrame": 749401,
+      "frames": 16512
+    },
+    "hit_sebae_down": {
+      "startFrame": 765913,
+      "frames": 10560
+    },
+    "hit_sebae_up": {
+      "startFrame": 776473,
+      "frames": 10368
+    },
+    "hit_sebae_bow": {
+      "startFrame": 786841,
+      "frames": 10992
+    },
+    "hit_sebae_pouch": {
+      "startFrame": 797833,
+      "frames": 12336
+    },
+    "hit_sebae_miss": {
+      "startFrame": 810169,
+      "frames": 7632
+    },
+    "hit_sebae_whiff": {
+      "startFrame": 817801,
+      "frames": 3744
+    },
+    "cue_bongpang_paper": {
+      "startFrame": 821545,
+      "frames": 11486
+    },
+    "cue_bongpang_latch": {
+      "startFrame": 833031,
+      "frames": 4704
+    },
+    "cue_bongpang_glass": {
+      "startFrame": 837735,
+      "frames": 11424
+    },
+    "hit_bongpang_figure": {
+      "startFrame": 849159,
+      "frames": 9984
+    },
+    "hit_bongpang_phone": {
+      "startFrame": 859143,
+      "frames": 9600
+    },
+    "hit_bongpang_bottle": {
+      "startFrame": 868743,
+      "frames": 10176
+    },
+    "hit_bongpang_carton": {
+      "startFrame": 878919,
+      "frames": 13056
+    },
+    "hit_bongpang_case": {
+      "startFrame": 891975,
+      "frames": 12288
+    },
+    "hit_bongpang_crate": {
+      "startFrame": 904263,
+      "frames": 14496
+    },
+    "react_bongpang_complete": {
+      "startFrame": 918759,
+      "frames": 22746
+    },
+    "react_bongpang_college": {
+      "startFrame": 941505,
+      "frames": 27112
+    },
+    "hit_bongpang_miss": {
+      "startFrame": 968617,
+      "frames": 7776
+    },
+    "hit_bongpang_whiff": {
+      "startFrame": 976393,
+      "frames": 3216
+    },
+    "cue_ch10_o": {
+      "startFrame": 979609,
+      "frames": 7968
+    },
+    "cue_ch10_x": {
+      "startFrame": 987577,
+      "frames": 7968
+    },
+    "cue_ch10_setup": {
+      "startFrame": 995545,
+      "frames": 9504
+    },
+    "cue_ch10_open": {
+      "startFrame": 1005049,
+      "frames": 9696
+    },
+    "hit_ch10_buzz_o": {
+      "startFrame": 1014745,
+      "frames": 11040
+    },
+    "hit_ch10_buzz_x": {
+      "startFrame": 1025785,
+      "frames": 11040
+    },
+    "hit_ch10_install": {
+      "startFrame": 1036825,
+      "frames": 9840
+    },
+    "hit_ch10_confirm": {
+      "startFrame": 1046665,
+      "frames": 10032
+    },
+    "hit_ch10_launch": {
+      "startFrame": 1056697,
+      "frames": 17856
+    },
+    "react_ch10_giteuk": {
+      "startFrame": 1074553,
+      "frames": 23816
+    },
+    "hit_ch10_miss": {
+      "startFrame": 1098369,
+      "frames": 7776
+    },
+    "hit_ch10_wrong": {
+      "startFrame": 1106145,
+      "frames": 6528
+    },
+    "hit_ch10_whiff": {
+      "startFrame": 1112673,
+      "frames": 3216
+    },
+    "cue_ch11_ball": {
+      "startFrame": 1115889,
+      "frames": 7152
+    },
+    "cue_ch11_double": {
+      "startFrame": 1123041,
+      "frames": 5616
+    },
+    "cue_ch11_vibrato": {
+      "startFrame": 1128657,
+      "frames": 14155
+    },
+    "cue_ch11_rise_1": {
+      "startFrame": 1142812,
+      "frames": 10512
+    },
+    "cue_ch11_rise_2": {
+      "startFrame": 1153324,
+      "frames": 10512
+    },
+    "cue_ch11_rise_3": {
+      "startFrame": 1163836,
+      "frames": 10512
+    },
+    "hit_ch11_bounce": {
+      "startFrame": 1174348,
+      "frames": 10752
+    },
+    "hit_ch11_double": {
+      "startFrame": 1185100,
+      "frames": 9600
+    },
+    "hit_ch11_me": {
+      "startFrame": 1194700,
+      "frames": 11760
+    },
+    "hit_ch11_e": {
+      "startFrame": 1206460,
+      "frames": 11760
+    },
+    "hit_ch11_high": {
+      "startFrame": 1218220,
+      "frames": 11760
+    },
+    "hit_ch11_miss": {
+      "startFrame": 1229980,
+      "frames": 7776
+    },
+    "hit_ch11_whiff": {
+      "startFrame": 1237756,
+      "frames": 3216
+    },
+    "cue_signoff_paper": {
+      "startFrame": 1240972,
+      "frames": 10910
+    },
+    "cue_signoff_thanks": {
+      "startFrame": 1251882,
+      "frames": 11136
+    },
+    "cue_signoff_kiss": {
+      "startFrame": 1263018,
+      "frames": 11616
+    },
+    "cue_signoff_mic_click": {
+      "startFrame": 1274634,
+      "frames": 3120
+    },
+    "hit_ch12_stamp": {
+      "startFrame": 1277754,
+      "frames": 15318
+    },
+    "hit_signoff_stamp": {
+      "startFrame": 1293072,
+      "frames": 7488
+    },
+    "hit_signoff_heart": {
+      "startFrame": 1300560,
+      "frames": 10752
+    },
+    "hit_signoff_offline": {
+      "startFrame": 1311312,
+      "frames": 23424
+    },
+    "hit_signoff_miss": {
+      "startFrame": 1334736,
+      "frames": 7776
+    },
+    "hit_signoff_wrong": {
+      "startFrame": 1342512,
+      "frames": 6528
+    },
+    "hit_signoff_whiff": {
+      "startFrame": 1349040,
+      "frames": 2909
+    },
+    "cue_ch02_bell": {
+      "startFrame": 1351949,
+      "frames": 7680
+    },
+    "cue_ch02_bell_1": {
+      "startFrame": 1359629,
+      "frames": 11520
+    },
+    "cue_ch02_bell_2": {
+      "startFrame": 1371149,
+      "frames": 11520
+    },
+    "cue_ch02_onyx": {
+      "startFrame": 1382669,
+      "frames": 13296
+    },
+    "cue_ch02_shy": {
+      "startFrame": 1395965,
+      "frames": 8448
+    },
+    "cue_ch02_hush": {
+      "startFrame": 1404413,
+      "frames": 15360
+    },
+    "anchor_ch02_tick": {
+      "startFrame": 1419773,
+      "frames": 3648
+    },
+    "hit_ch02_perfect_1": {
+      "startFrame": 1423421,
+      "frames": 8880
+    },
+    "hit_ch02_perfect_2": {
+      "startFrame": 1432301,
+      "frames": 7920
+    },
+    "hit_ch02_good_early": {
+      "startFrame": 1440221,
+      "frames": 5088
+    },
+    "hit_ch02_good_late": {
+      "startFrame": 1445309,
+      "frames": 6144
+    },
+    "hit_ch02_miss": {
+      "startFrame": 1451453,
+      "frames": 5200
+    },
+    "hit_ch02_whiff": {
+      "startFrame": 1456653,
+      "frames": 4464
+    },
+    "react_ch02_phrase_clear": {
+      "startFrame": 1461117,
+      "frames": 13440
+    },
+    "cue_ch06_ding_1": {
+      "startFrame": 1474557,
+      "frames": 10464
+    },
+    "cue_ch06_ding_2": {
+      "startFrame": 1485021,
+      "frames": 10464
+    },
+    "cue_ch06_once_more": {
+      "startFrame": 1495485,
+      "frames": 16623
+    },
+    "cue_ch06_walk_call": {
+      "startFrame": 1512108,
+      "frames": 15050
+    },
+    "cue_ch06_step_count": {
+      "startFrame": 1527158,
+      "frames": 5568
+    },
+    "cue_ch06_auto_npose": {
+      "startFrame": 1532726,
+      "frames": 5136
+    },
+    "cue_ch06_auto_done": {
+      "startFrame": 1537862,
+      "frames": 8064
+    },
+    "hit_ch06_npose": {
+      "startFrame": 1545926,
+      "frames": 6576
+    },
+    "hit_ch06_step_l": {
+      "startFrame": 1552502,
+      "frames": 5808
+    },
+    "hit_ch06_step_r": {
+      "startFrame": 1558310,
+      "frames": 5808
+    },
+    "hit_ch06_curtain_l": {
+      "startFrame": 1564118,
+      "frames": 6960
+    },
+    "hit_ch06_curtain_r": {
+      "startFrame": 1571078,
+      "frames": 6960
+    },
+    "hit_ch06_complete": {
+      "startFrame": 1578038,
+      "frames": 27087
+    },
+    "hit_ch06_barely": {
+      "startFrame": 1605125,
+      "frames": 6144
+    },
+    "hit_ch06_miss": {
+      "startFrame": 1611269,
+      "frames": 9696
+    },
+    "cue_cameo_snap": {
+      "startFrame": 1620965,
+      "frames": 2840
+    },
+    "cue_ch03_fortune": {
+      "startFrame": 1623805,
+      "frames": 14352
+    },
+    "hit_ch03_win": {
+      "startFrame": 1638157,
+      "frames": 14688
+    },
+    "hit_ch03_lose": {
+      "startFrame": 1652845,
+      "frames": 14064
+    },
+    "cue_ch05_chat": {
+      "startFrame": 1666909,
+      "frames": 9264
+    },
+    "hit_ch05_imcha": {
+      "startFrame": 1676173,
+      "frames": 15345
+    },
+    "hit_ch05_yeongcha": {
+      "startFrame": 1691518,
+      "frames": 14895
+    },
+    "hit_ch05_reward": {
+      "startFrame": 1706413,
+      "frames": 12528
+    },
+    "cue_ch08_count": {
+      "startFrame": 1718941,
+      "frames": 5424
+    },
+    "hit_ch08_seat": {
+      "startFrame": 1724365,
+      "frames": 7392
+    },
+    "cue_ch09_crash": {
+      "startFrame": 1731757,
+      "frames": 14160
+    },
+    "hit_ch09_run": {
+      "startFrame": 1745917,
+      "frames": 6736
+    },
+    "cue_ch10_app": {
+      "startFrame": 1752653,
+      "frames": 8832
+    },
+    "hit_ch10_ok": {
+      "startFrame": 1761485,
+      "frames": 13200
+    },
+    "hit_ch10_cancel": {
+      "startFrame": 1774685,
+      "frames": 8016
+    },
+    "cue_ch11_karaoke": {
+      "startFrame": 1782701,
+      "frames": 10752
+    },
+    "hit_ch11_jump": {
+      "startFrame": 1793453,
+      "frames": 11088
+    },
+    "cue_ch12_petition": {
+      "startFrame": 1804541,
+      "frames": 6432
+    },
+    "sfx_ch12_crt_off": {
+      "startFrame": 1810973,
+      "frames": 14160
+    },
+    "cue_ch12_mic_click": {
+      "startFrame": 1825133,
+      "frames": 3792
+    },
+    "hit_ch12_encore": {
+      "startFrame": 1828925,
+      "frames": 77126
+    },
+    "trn_drum_fill": {
+      "startFrame": 1906051,
+      "frames": 11520
+    },
+    "trn_channel_zap": {
+      "startFrame": 1917571,
+      "frames": 10560
+    },
+    "trn_cymbal_rise": {
+      "startFrame": 1928131,
+      "frames": 11904
+    },
+    "ui_practice_ok": {
+      "startFrame": 1940035,
+      "frames": 9504
+    },
+    "ui_practice_retry": {
+      "startFrame": 1949539,
+      "frames": 5952
+    },
+    "ui_count_tick": {
+      "startFrame": 1955491,
+      "frames": 3552
+    },
+    "ui_count_go": {
+      "startFrame": 1959043,
+      "frames": 7680
+    },
+    "sfx_demo_click": {
+      "startFrame": 1966723,
+      "frames": 3216
+    }
+  }
+}

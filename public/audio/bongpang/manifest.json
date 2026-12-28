@@ -1,0 +1,49 @@
+{
+  "track": "bongpang",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -2.4,
+      "sha256": "90537b1cf8ea2c2a0860120a0a9da466f7e9fc15e6ba862a44e9fb7c71a7dfe3"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -2.3,
+      "sha256": "df95abeb70c341543b43170efa48b3939097f982e905aca8fc35c1b697b076dd"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -15.8,
+      "dBTP": -2.4,
+      "sha256": "ef4a1dc53a92e79571f643187477abdb57e5d484c828ddcd595e3f2a69c68a3d"
+    }
+  },
+  "cues": [
+    "cue_bongpang_paper",
+    "cue_bongpang_latch",
+    "cue_bongpang_glass",
+    "hit_bongpang_figure",
+    "hit_bongpang_phone",
+    "hit_bongpang_bottle",
+    "hit_bongpang_carton",
+    "hit_bongpang_case",
+    "hit_bongpang_crate",
+    "react_bongpang_complete",
+    "react_bongpang_college",
+    "hit_bongpang_miss",
+    "hit_bongpang_whiff"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

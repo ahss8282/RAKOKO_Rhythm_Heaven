@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-26T08:58:37.876392+00:00",
+  "approved": false,
+  "track": "bongpang",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Playful, determined packing-bench pop. A parent saving up for tuition. Six four-bar orders, with a crisp quarter kick, round plucked bass and soft offbeat keys. Count from zero in each 16-beat order. Bars 1–8 pair boxed figures on beats 1–2, 5–6, 9–10 and 13–14, short muted guitar replies in the gaps. Bars 9–16 open into stereo electric piano around two five-phone rows at 2–6 and 10–14. Bars 17–24 lift with warm strings under three rows of bottles at 1–4, 6–9 and 11–14. Leave space on 14–15 for the closing lid and cash notification. Resolve in D. No SFX, vocals or lyrics. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "145b7cf420f0c342e2c095fba4a4c6ab59bb5737bc9cb0924cac6273d48898a3",
+  "raw_sha256": "fea0d0e4532b326846aa0a04742954dfae33d96b51a15a702d76027dd22c1dc3",
+  "interaction_id": "v1_ChdzSUV2YS1qZU1lblU5dE1QNk9IVXlRdxIXc0lFdmEtamVNZW5VOXRNUDZPSFV5UXc",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 69
+  }
+}

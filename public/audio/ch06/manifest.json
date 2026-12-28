@@ -1,0 +1,51 @@
+{
+  "track": "ch06",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major / B Minor",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -15.9,
+      "dBTP": -2.2,
+      "sha256": "f3e3814fdde3a6e23bf9917ddb3b3715ff16d0090181b5925b63a51ee42b96f4"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -15.9,
+      "dBTP": -2.2,
+      "sha256": "01b779e7180e924440833767f98b7cbb80d15ecaf1a45252a4f8c8db797660d9"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -16.0,
+      "dBTP": -2.4,
+      "sha256": "47e093655c8e0b6d88c874a62c451aa539d243fb6a1d7ec48b9390a139b345c6"
+    }
+  },
+  "cues": [
+    "cue_ch06_ding_1",
+    "cue_ch06_ding_2",
+    "cue_ch06_once_more",
+    "cue_ch06_walk_call",
+    "cue_ch06_step_count",
+    "cue_ch06_auto_npose",
+    "cue_ch06_auto_done",
+    "hit_ch06_npose",
+    "hit_ch06_step_l",
+    "hit_ch06_step_r",
+    "hit_ch06_curtain_l",
+    "hit_ch06_curtain_r",
+    "hit_ch06_complete",
+    "hit_ch06_barely",
+    "hit_ch06_miss"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

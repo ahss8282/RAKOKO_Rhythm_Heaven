@@ -1,0 +1,10 @@
+{
+  "provider": "local-splice",
+  "track": "m1-transition",
+  "approved": false,
+  "cut_frame": 307200,
+  "sources": [
+    "1f13ebcaf5a1fcfd28baaf7765ff45a48c9e220d436470473d33997f4d24ca4d",
+    "f3e3814fdde3a6e23bf9917ddb3b3715ff16d0090181b5925b63a51ee42b96f4"
+  ]
+}

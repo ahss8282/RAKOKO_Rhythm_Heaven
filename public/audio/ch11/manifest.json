@@ -1,0 +1,49 @@
+{
+  "track": "ch11",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -1.9,
+      "sha256": "2da9a4da7b022ca2b1188a5a4e03fe1beb5dab1164ce35b4b9899225a2c65474"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -1.9,
+      "sha256": "364552afd4d615356500ab9e472d95c78a4e0468955f5f3bdae92a4848d7cdf4"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -15.9,
+      "dBTP": -3.3,
+      "sha256": "7039fda08d30c28f54fc8051daec6bb64fe90325588f884bb20f89f46f8ab043"
+    }
+  },
+  "cues": [
+    "cue_ch11_ball",
+    "cue_ch11_double",
+    "cue_ch11_vibrato",
+    "cue_ch11_rise_1",
+    "cue_ch11_rise_2",
+    "cue_ch11_rise_3",
+    "hit_ch11_bounce",
+    "hit_ch11_double",
+    "hit_ch11_me",
+    "hit_ch11_e",
+    "hit_ch11_high",
+    "hit_ch11_miss",
+    "hit_ch11_whiff"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "track": "ch02",
+  "sampleRate": 48000,
+  "bars": 32,
+  "key": "B minor",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 2457600,
+      "LUFS_I": -16.0,
+      "dBTP": -2.2,
+      "sha256": "1f13ebcaf5a1fcfd28baaf7765ff45a48c9e220d436470473d33997f4d24ca4d"
+    },
+    "main.ogg": {
+      "frames": 2457600,
+      "LUFS_I": -16.0,
+      "dBTP": -2.1,
+      "sha256": "8070e5a389134822332570a9b1bdb0e91d164436e938eb13e7f0a32afd866ccd"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -16.1,
+      "dBTP": -2.4,
+      "sha256": "87310c83c95627f2a5ea1921aaeae1b426c1107e9206e0071ea51749f194a3d6"
+    }
+  },
+  "cues": [
+    "cue_ch02_bell",
+    "cue_ch02_bell_1",
+    "cue_ch02_bell_2",
+    "cue_ch02_onyx",
+    "cue_ch02_shy",
+    "cue_ch02_hush",
+    "anchor_ch02_tick",
+    "hit_ch02_perfect_1",
+    "hit_ch02_perfect_2",
+    "hit_ch02_good_early",
+    "hit_ch02_good_late",
+    "hit_ch02_miss",
+    "hit_ch02_whiff",
+    "react_ch02_phrase_clear"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

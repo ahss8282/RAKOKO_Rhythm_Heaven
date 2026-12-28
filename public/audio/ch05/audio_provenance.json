@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T14:42:56.477142+00:00",
+  "approved": false,
+  "track": "ch05",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Cheeky retro TV interview funk. Tight electric slap bass, chicken-scratch guitar, punchy muted brass answers and a clipped disco kit. Count beats from zero: leave 1–4 kHz open on beats 0–2 and 4–6 of every eight for polite donation speech. Dry fourth-beat horn punctuation, no voices or effects. First four bars loop cleanly. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "cefc60bf9083abdf98935e818df92ae10e40a2926f7d83914b3e3cc5ec7ecb61",
+  "raw_sha256": "b8490a46e2815eeab653853fa2264ec7043964e0721567977d05ca7ec99df083",
+  "interaction_id": "v1_Chc0SUF1YTdXTkhyNjUwLWtQOC1tSDhBdxIXNElBdWE3V05IcjY1MC1rUDgtbUg4QXc",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 3
+  }
+}

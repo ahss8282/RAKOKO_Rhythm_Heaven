@@ -1,0 +1,49 @@
+{
+  "track": "ch10",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -16.1,
+      "dBTP": -1.8,
+      "sha256": "1bb61c557764dcc342fa1f1eb08b85047022b99f37b6c00c31783af0913ac245"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -16.1,
+      "dBTP": -1.7,
+      "sha256": "2b0b71b45ac20ba82fadd6dd846543592479b7cc44e459775f3c66263ba5be07"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -16.3,
+      "dBTP": -2.0,
+      "sha256": "e87041842186ad799f83182c24b7326ecd121b2aba94422513e25a18f31e14c8"
+    }
+  },
+  "cues": [
+    "cue_ch10_o",
+    "cue_ch10_x",
+    "cue_ch10_setup",
+    "cue_ch10_open",
+    "hit_ch10_buzz_o",
+    "hit_ch10_buzz_x",
+    "hit_ch10_install",
+    "hit_ch10_confirm",
+    "hit_ch10_launch",
+    "react_ch10_giteuk",
+    "hit_ch10_miss",
+    "hit_ch10_wrong",
+    "hit_ch10_whiff"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

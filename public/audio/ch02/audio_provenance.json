@@ -1,0 +1,32 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T03:52:07.170241+00:00",
+  "approved": false,
+  "track": "ch02",
+  "prompt": "Direct arrangement. Build around this instrumental on its exact 51.2 second timeline. Preserve every downbeat, 32 bars, strict 150 BPM, 4/4, no pickup or outro, B minor / D major. Instrumental only. Follow the reference breaks exactly. Keep 1-4 kHz clear for live game responses. Oriental electro-swing with warm bass and koto accents. Keep a steady low pulse. Bars 17-24 (beats 64-96) use even eighth-note syncopation, no triplets. Leave clean call slots on 1 and the AND of 2, and answer slots on 3 and the AND of 4. Suppress straight beat four, no lead, snare or bright attack there. Leave response beats 5 through 7 of each two-bar onyx phrase free of leads.",
+  "guide_sha256": "bbe56d6332cfb0acf06f366ec954b4d1e5da3dbff988e306dcce4d3f0804825d",
+  "raw_sha256": "a863dd22b706de0969fa8d5ca28f9f742b93e45c6246ecb71840f17917897ca1",
+  "interaction_id": "v1_ChZWLWd0YTZHdEI3N1o5dE1Qa3NEMGVREhZWLWd0YTZHdEI3N1o5dE1Qa3NEMGVR",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 559
+  },
+  "parent_sha256": "423639835c63c122c9d8aa800c2650bf9666b8c19e05aac4f1234906f10d0ff8",
+  "post_processing": {
+    "edit": "Pattern C zero-phase high shelf",
+    "beats": [
+      67,
+      71,
+      75,
+      79,
+      83,
+      87,
+      91,
+      95
+    ],
+    "highpassHz": 1400,
+    "gainDb": -3.4,
+    "windowMs": 120
+  }
+}

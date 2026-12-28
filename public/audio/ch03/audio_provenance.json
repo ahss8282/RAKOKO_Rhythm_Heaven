@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T14:43:22.596384+00:00",
+  "approved": false,
+  "track": "ch03",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Breezy twilight city-pop weather bulletin, warm major-seventh electric piano, buoyant octave bass, crystalline news synth and glassy offbeats. Gradually move from afternoon sparkle to indigo pads. Little chromatic downward turns on Eastern drops, a bright train-like lift in the last eight bars. Loop the first four bars. No SFX. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "b810464ac751ea91f19c7714a462aab00c8ab9943221108c1b3560fd59fa042d",
+  "raw_sha256": "512e26d57fd6747efe0d1cc88a23e8f9730aa37118bc781020918be2dc9cf753",
+  "interaction_id": "v1_ChdfWUF1YTVlUktkdlk5dE1QaXFtMnFRNBIXX1lBdWE1ZVJLZHZZOXRNUGlxbTJxUTQ",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 8
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "provider": "lyria4",
+  "model": "lyria-4",
+  "timestamp": "2026-12-25T05:53:52.029423+00:00",
+  "approved": false,
+  "track": "ch01",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 25.6 second timeline. Preserve every downbeat, 16 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Bright energetic broadcast TV intro jingle pop-rock. Crisp dry snare, hi-hat anchor, electric rhythm guitar, perky brass stabs and buoyant octave bass. Leave beat four free for the tally light. In the second half make beat four of each odd bar a comedy pause. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "13a4c0692b67e2351d391dc91bb9f324fb306e6288002e6320f063a40ba4a901",
+  "raw_sha256": "a7790ba473495ddd85f1551fa300f830cdb64f01d91326d2b0c408682735730e",
+  "interaction_id": "v1_Chc1QVF1YTRpOUV0dlk5dE1QaXFtMnFRNBIXNUFRdWE0aTlFdHZZOXRNUGlxbTJxUTQ",
+  "analysis": {
+    "bpm": 150.0,
+    "onsetFrame": 15
+  }
+}

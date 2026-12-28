@@ -1,0 +1,47 @@
+{
+  "track": "signoff",
+  "sampleRate": 48000,
+  "bars": 24,
+  "key": "D Major",
+  "practiceBars": 4,
+  "files": {
+    "main.wav": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -2.3,
+      "sha256": "16973a11773e6f98d7deb4677fba435e38ed1ffce8edacbb0a875df06dbde0b4"
+    },
+    "main.ogg": {
+      "frames": 1843200,
+      "LUFS_I": -16.0,
+      "dBTP": -2.2,
+      "sha256": "4f96df1376d63cf54f62c0f16fb77312de190e9431e442f6ad79ba1bbd78e0d9"
+    },
+    "practice.wav": {
+      "frames": 307200,
+      "LUFS_I": -15.8,
+      "dBTP": -2.3,
+      "sha256": "b9d2b7db26cce3f3aa6d84cea58b3521eb9d4864067c4a322317fca245900dd8"
+    }
+  },
+  "cues": [
+    "cue_signoff_paper",
+    "cue_signoff_thanks",
+    "cue_signoff_kiss",
+    "cue_signoff_mic_click",
+    "hit_ch12_stamp",
+    "hit_signoff_stamp",
+    "hit_signoff_heart",
+    "hit_signoff_offline",
+    "hit_signoff_miss",
+    "hit_signoff_wrong",
+    "hit_signoff_whiff"
+  ],
+  "practiceCues": [
+    "ui_practice_ok",
+    "ui_practice_retry",
+    "ui_count_tick",
+    "ui_count_go",
+    "sfx_demo_click"
+  ]
+}

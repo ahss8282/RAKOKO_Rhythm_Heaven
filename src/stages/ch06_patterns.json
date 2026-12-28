@@ -1,0 +1,38 @@
+{
+  "bpm": 150,
+  "length": 16,
+  "sections": [
+    {"pattern":"A"}, {"pattern":"B"}, {"pattern":"C"},
+    {"pattern":"B"}, {"pattern":"B","curtain":true}, {"pattern":"C","finale":true}
+  ],
+  "patterns": {
+    "A": {
+      "title": "걷기 4스텝",
+      "hint": "포즈와 완료는 자동! 걷기! 톡·톡·톡 뒤에 한 박씩 A·A·A·A",
+      "calls": {
+        "cue_ch06_ding_1": [0, 12], "cue_ch06_ding_2": [1, 13],
+        "cue_ch06_auto_npose": [2], "cue_ch06_auto_done": [14],
+        "cue_ch06_walk_call": [4], "cue_ch06_step_count": [5, 6, 7]
+      },
+      "taps": [8, 9, 10, 11]
+    },
+    "B": {
+      "title": "N포즈 + 걷기 + 보정 완료",
+      "hint": "띵·띵 → A(N포즈!) → 네 걸음 A·A·A·A → 띵·띵 → A(완료!)",
+      "calls": {
+        "cue_ch06_ding_1": [0, 12], "cue_ch06_ding_2": [1, 13],
+        "cue_ch06_walk_call": [4], "cue_ch06_step_count": [5, 6, 7]
+      },
+      "taps": [2, 8, 9, 10, 11, 14]
+    },
+    "C": {
+      "title": "한 번 더! 더블 N포즈",
+      "hint": "띵·띵 → A(N포즈!) 한 번 더! 띵·띵 → A → 걷기! A·A·A·A → 띵·띵 → A(완료!)",
+      "calls": {
+        "cue_ch06_ding_1": [0, 4, 12], "cue_ch06_ding_2": [1, 5, 13],
+        "cue_ch06_once_more": [3], "cue_ch06_walk_call": [7]
+      },
+      "taps": [2, 6, 8, 9, 10, 11, 14]
+    }
+  }
+}

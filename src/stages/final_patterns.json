@@ -1,0 +1,22 @@
+{
+  "bpm": 150, "bars": 112, "sectionBars": 8,
+  "feverTitle": "올스타 피날레!",
+  "farewell": "오늘도 고생했어, 잘자라~ 💚",
+  "closing": {"blackout":432, "click":435, "cover":436},
+  "sections": [
+    {"beat":0,   "channel":"ch01",     "firstBar":1,  "patterns":["A","B"]},
+    {"beat":32,  "channel":"ch02",     "firstBar":17, "patterns":["A","A","B","C","C","C","cut"]},
+    {"beat":64,  "channel":"ch06",     "firstBar":5,  "patterns":["B","C"], "curtain":false},
+    {"beat":96,  "channel":"ch04",     "firstBar":13, "patterns":["A","C"]},
+    {"beat":128, "channel":"ch07",     "firstBar":9,  "patterns":["B","C"]},
+    {"beat":160, "channel":"ch05",     "firstBar":9,  "patterns":["B","C"]},
+    {"beat":192, "channel":"ch03",     "firstBar":17, "patterns":["A","C"], "zodiacDeck":1},
+    {"beat":224, "channel":"sebae",    "firstBar":13, "patterns":["B","C"]},
+    {"beat":256, "channel":"bongpang", "firstBar":13, "patterns":["B","C"]},
+    {"beat":288, "channel":"ch10",     "firstBar":13, "patterns":["B","C"]},
+    {"beat":320, "channel":"ch11",     "firstBar":17, "patterns":["A","C"], "zodiacDeck":1},
+    {"beat":352, "channel":"signoff",  "firstBar":9,  "patterns":["A","B"]},
+    {"beat":384, "channel":"fever",    "firstBar":9,  "patterns":["A","A"]},
+    {"beat":416, "channel":"signoff",  "firstBar":17, "patterns":["C","cut"]}
+  ]
+}

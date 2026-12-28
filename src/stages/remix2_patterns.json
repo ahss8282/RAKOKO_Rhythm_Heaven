@@ -1,0 +1,14 @@
+{
+  "bpm": 150, "bars": 32,
+  "sections": [
+    {"beat":0,   "channel":"ch07",  "chords":"D Bm G A",   "patterns":["B","A"]},
+    {"beat":16,  "channel":"ch05",  "chords":"D G Em A",   "patterns":["C","B"]},
+    {"beat":32,  "channel":"ch03",  "chords":"G F#m Em A", "patterns":["A"], "zodiacDeck":1},
+    {"beat":48,  "channel":"sebae", "chords":"D Bm G D",   "patterns":["B"]},
+    {"beat":64,  "channel":"ch07",  "chords":"Bm A",       "patterns":["A"]},
+    {"beat":72,  "channel":"ch05",  "chords":"D A",        "patterns":["B"]},
+    {"beat":80,  "channel":"ch03",  "chords":"G F#m Em A", "patterns":["C"], "zodiacDeck":1},
+    {"beat":96,  "channel":"sebae", "chords":"D G Bm A",   "patterns":["C"]},
+    {"beat":112, "channel":"ch05",  "chords":"D G A D",    "patterns":["C"], "fever":true}
+  ]
+}
