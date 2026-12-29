@@ -6,11 +6,11 @@ import os
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from common import AUDIO, BARS, NEW_GRIDS, ROOT, digest, save
+from common import AUDIO, BARS, NEW_GRIDS, RATE, ROOT, bar_frames, digest, save, track_bpm, track_frames
 
 MODEL = "lyria-4"
 PROMPT = ("Direct arrangement. Build around this original instrumental on its exact {seconds:.1f} second timeline. "
-          "Preserve every downbeat, {bars} bars, strict 150 BPM, 4/4, no pickup or outro, {key}. "
+          "Preserve every downbeat, {bars} bars, strict {bpm} BPM, 4/4, no pickup or outro, {key}. "
           "Instrumental only. Keep 1-4 kHz clear for live game responses. ")
 STUDIO = ("Straight four-on-the-floor upbeat studio marching pop, D major, strict 150 BPM, 24 bars. "
           "Punchy even quarter kicks, dry snare-clap on beats 2 and 4, steady on-beat walking bass. "
@@ -27,11 +27,10 @@ DIRECTION = {
                  "electric piano around two five-phone rows at 2–6 and 10–14. Bars 17–24 lift with warm "
                  "strings under three rows of bottles at 1–4, 6–9 and 11–14. Leave space on 14–15 "
                  "for the closing lid and cash notification. Resolve in D. No SFX, vocals or lyrics."),
-    "ch10": ("Royal blue and gold TV quiz fanfare. Bars 1–12: bouncing bass, clipped trumpet "
-             "trios and sparkling xylophone, pairs of accents in bars 9–12. At bar 13 exactly "
-             "(19.2 s) pass the xylophone motif to a cheeky desktop chiptune pulse lead over "
-             "triangle bass and tiny noise hats. Three four-bar install cycles with a sunny "
-             "comic resolution in each fourth bar. No error tones, SFX, vocals or lyrics."),
+    "ch10": ("Hyper-energetic royal-blue and gold TV quiz fanfare at {bpm} BPM! Bars 1–12 feature "
+             "bouncing bass, clipped trumpet trios and sparkling xylophone. At bar 13 exactly "
+             "({switch_sec:.1f} s) pass the xylophone motif to a blazing cheeky desktop chiptune "
+             "pulse lead over triangle bass and crisp noise hats. Resolve in D. No error tones, SFX, vocals or lyrics."),
     "ch11": ("Glittering late-80s / early-90s synth-pop karaoke club. Elastic octave synth bass, "
              "snappy gated backbeat, wide chorus keys and glassy stereo arpeggios. Bars 1–8 breathe "
              "on beat three. Bars 9–16 bring tighter double offbeats. Bars 17–24 open into an "
@@ -101,7 +100,9 @@ def generate(guide, track, api_version="v1beta"):
     if track == "final-remix":
         raise ValueError("FINAL REMIX is an offline edit. Use --medley-final.")
     key = "D Major" if track in NEW_GRIDS or track == "ch06" else "B minor / D major"
-    prompt = PROMPT.format(seconds=BARS[track]*1.6, bars=BARS[track], key=key) + DIRECTION[track]
+    bpm = track_bpm(track)
+    prompt = PROMPT.format(seconds=track_frames(track)/RATE, bpm=bpm, bars=BARS[track], key=key)
+    prompt += DIRECTION[track].format(bpm=bpm, switch_sec=12*bar_frames(track)/RATE)
     if track in NEW_GRIDS:
         prompt += (" Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the "
                    "pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.")

@@ -84,6 +84,16 @@ export class Studio {
   })
   private flashing=0
   private snapped=false
+  // Draw over the progress stroke so the target stays legible even at 100%.
+  private pressTarget=[false,true].map(active=>layer(-30,-72,60,48,c=>{
+    const noon=-tau/4, coral='#ff7b54'
+    c.lineCap='round'
+    c.beginPath();c.arc(0,0,39,noon-.44,noon+.44)
+    c.lineWidth=active?16:12;c.strokeStyle=night;c.stroke()
+    c.lineWidth=active?12:8;c.strokeStyle=active?gold:coral;c.stroke()
+    rect(c,-3,-51,6,22,3,'white',night)
+    polygon(c,[-13,-69,13,-69,0,-51],active?coral:gold,night,3)
+  },2))
   constructor(private c:Context,private atlas:AtlasManager) {}
 
   draw(f:Frame,s:State) {
@@ -173,7 +183,7 @@ export class Studio {
     const impact=step?1-clamp(age/.385):0
     const dir=lastStep%2===0?-1:1
     const approach=1-smooth(b/2), stride=halfWave((b+1)%1)
-    const jumpAge=success?s.done?f.sec-s.done.at:(b-14)*.4:Infinity
+    const jumpAge=success?s.done?f.sec-s.done.at:(b-14)*f.beatSec:Infinity
     const jump=halfWave(jumpAge/.53)
     const color=stumble?error:success?gold:landed?mint:ice
     const lights=this.lights.get(color)!
@@ -213,7 +223,7 @@ export class Studio {
     const lean=stumble?-.045+.04*Math.sin(f.sec*34):step?dir*impact*.036:
       waiting?-.048-.032*Math.sin(b*Math.PI):approach*Math.sin(Math.PI*b)*.057
     const body=step?stretch(age,.12,.27):success?stretch(jumpAge,.09,.32):
-      pose?stretch((b-s.poseBeat)*.4,.045,.14):stretch((b%1)*.4,.032)
+      pose?stretch((b-s.poseBeat)*f.beatSec,.045,.14):stretch((b%1)*f.beatSec,.032)
     const flinch=f.reactions.flinch && f.sec-f.reactions.flinch.at<.12
     this.atlas.draw(c,'ch06-mocap/'+key,x,y,height,0,
       body.scaleX,body.scaleY*(flinch?.96:1),false,lean)
@@ -255,13 +265,20 @@ export class Studio {
     const col=active?gold:ice
     c.save();c.translate(x,y)
     if(walking && !s.double && b<8 && slot===0) {
-      for(let i=0;i<3;i++) circle(c,(i-1)*23,-65,6,b>=5+i?mint:night,ice,1.5)
+      for(let i=0;i<3;i++) circle(c,(i-1)*23,-82,6,b>=5+i?mint:night,ice,1.5)
     }
-    circle(c,0,0,47,night+'ed',col,2)
+    if(b>=target-.25 && b<=target+.25) {
+      const pulse=clamp((b-target+.25)*2)
+      c.globalAlpha=1-pulse*pulse
+      circle(c,0,0,48+18*pulse,'#ff7b542e',active?'#ff7b54':gold,active?5:2)
+      c.globalAlpha=1
+    }
+    circle(c,0,0,47,active?'#482219':night+'ed',col,active?4:2)
     circle(c,0,0,39,'transparent','#395265',5)
     c.beginPath();c.arc(0,0,39,-tau/4,tau*(t-.25))
     c.lineWidth=5;c.strokeStyle=col;c.lineCap='round';c.stroke()
-    text(c,'A',0,2,42,active?gold:paper,950)
+    this.pressTarget[Number(active)](c)
+    text(c,'A',0,2,active?50:42,active?gold:paper,950)
     rect(c,-61,53,122,36,18,night,col)
     text(c,walking?'걷기  '+(slot+1)+'/4':prompt,0,72,20,col,900)
     c.restore()
@@ -305,7 +322,7 @@ export class Studio {
     for(const [i,seat] of studioSeats.entries()) {
       const x=843+i*91, floor=412+i*9, h=90
       const wave=Math.sin(b*tau+i*.72)
-      const pulse=success?halfWave(((s.done?age:(b-14)*.4)-i*.035)/.45):0
+      const pulse=success?halfWave(((s.done?age:(b-14)*f.beatSec)-i*.035)/.45):0
       const y=floor-34*pulse
       ellipse(c,x,floor+1,h*.46,7,'#05081999')
       if((pose && !repeat) || ((repeat || success) && i%2===1)) {
@@ -378,7 +395,7 @@ export class Studio {
         c.restore()
       }
     }
-    if(b<14) this.target(s,mid,582)
+    if(b<14) this.target(s,mid,603)
     c.restore()
   }
 

@@ -14,7 +14,7 @@ import type { Frame } from '../src/stages/StageRenderer'
 import { timingSlots } from '../src/stages/TimingGuide'
 
 function frame(chart:Chart,beat:number,practice?:PracticeController):Frame {
-  return {chart,practice,beat,sec:beat*.4,reactions:new Reactions(chart),beatsLeft:Infinity,combo:0}
+  return {chart,practice,beat,sec:beat*60/chart.tempo[0].bpm,reactions:new Reactions(chart),beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity,combo:0}
 }
 
 function play(f:Frame,beat:number,miss=false) {
@@ -131,7 +131,7 @@ it('keeps three signoff zones disjoint, swaps immediately and expires the stamp 
   const chart=charts.signoff, f=frame(chart,32)
   const at=(beat:number)=>{
     f.beat=beat
-    f.sec=beat*.4
+    f.sec=beat*f.beatSec
     return petitionState(f,phraseAt(chart,beat))
   }
   expect(at(32)).toMatchObject({title:'야근 신청서!',peek:true})

@@ -52,16 +52,18 @@ try {
   await setSwitch(page,'unlockAll',true)
   await page.evaluate(()=>document.fonts.ready)
   const phase=mode=>page.waitForSelector('body[data-view=play] #game[data-phase="'+mode+'"]')
+  let beatSec
   const until=beat=>page.waitForFunction(b=>{
     const {contextTime,performanceTime}=window.device.getOutputTimestamp()
-    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.origin+b*.4-.006
-  },beat,{polling:4,timeout:16000})
+    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.origin+b-.006
+  },beat*beatSec,{polling:4,timeout:16000})
   const scene=async name=>assert.equal(await page.getAttribute('#game','data-scene'),name)
   async function snap(index,name) {
     await scene(name)
     captures[index]=await page.locator('#game').evaluate(canvas=>canvas.toDataURL('image/png').split(',')[1])
   }
   async function open(part,id) {
+    beatSec=60/charts[id].tempo[0].bpm
     await page.click('[data-part="'+part+'"]')
     await page.evaluate(()=>{window.clicks=[];window.origin=null})
     await page.click('[data-track="'+id+'"]')
@@ -82,7 +84,7 @@ try {
   await snap(0,'practice')
   const clicks=await page.evaluate(()=>window.clicks.map(c=>c-window.origin))
   assert.equal(clicks.length,2)
-  assert.ok(clicks.every((t,i)=>Math.abs(t-(i+2)*.4)<1/48000))
+  assert.ok(clicks.every((t,i)=>Math.abs(t-(i+2)*beatSec)<1/48000))
   await phase('try')
   await until(2)
   await page.keyboard.press('a')

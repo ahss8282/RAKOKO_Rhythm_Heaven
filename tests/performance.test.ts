@@ -1,14 +1,16 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { AtlasManager, isPerformer } from '../src/engine/AtlasManager'
+import { TempoMap } from '../src/engine/TempoMap'
 import { charts } from '../src/stages/Session'
 import { demonstration, practiceSteps, PracticeController } from '../src/stages/PracticeController'
-import { thirdSet, stageWindow, type Chart } from '../src/engine/ChartLinter'
+import { sectionBeats, thirdSet, stageWindow, type Chart } from '../src/engine/ChartLinter'
 import { Reactions } from '../src/stages/Reactions'
 import { StageRenderer, type Frame } from '../src/stages/StageRenderer'
 import { survey } from '../src/stages/ch04_ecology'
 
 afterEach(()=>vi.unstubAllGlobals())
+const beatDuration=(chart:Chart)=>60/chart.tempo[0].bpm
 
 // Include live offscreen paints as well as the final blits. One-time prop
 // baking happens in prepare(), before the frame counters are reset.
@@ -89,7 +91,7 @@ function visibleText(chart:Chart,beat:number,misses:number[]=[],practice?:Practi
     if(at>beat) break
     reactions.respond(misses.includes(at)?{...row,grade:'Miss'}:row,row.sec)
   }
-  renderer.render({chart,beat,sec:beat*.4,combo:reactions.streak,beatsLeft:Infinity,reactions,practice})
+  renderer.render({chart,beat,sec:beat*beatDuration(chart),combo:reactions.streak,beatSec:beatDuration(chart),beatsLeft:Infinity,reactions,practice})
   return readings.copy
 }
 
@@ -207,7 +209,7 @@ it('keeps Rakoko facing forward through both recoils, the insider counter and a 
     draw.mockClear()
     framed=false
     readings.copy.length=0
-    renderer.render({chart,reactions,beat:beat+age/.4,sec:beat*.4+age,combo:0,beatsLeft:Infinity})
+    renderer.render({chart,reactions,beat:beat+age/beatDuration(chart),sec:beat*beatDuration(chart)+age,combo:0,beatSec:beatDuration(chart),beatsLeft:Infinity})
     const actors=draw.mock.calls.filter(([,key])=>isPerformer(key))
     expect(actors).toHaveLength(1)
     const [,key,,,,,zoom,,flip,tilt]=actors[0]
@@ -238,7 +240,7 @@ it('keeps all PART 3 portraits unmirrored through demos, successful taps and mis
     reactions.respond(miss?{...row,grade:'Miss'}:row,row.sec)
     draw.mockClear()
     readings.copy.length=0
-    renderer.render({chart,practice,reactions,beat:beat+.4,sec:row.sec+.16,combo:0,beatsLeft:Infinity})
+    renderer.render({chart,practice,reactions,beat:beat+.16/beatDuration(chart),sec:row.sec+.16,combo:0,beatSec:beatDuration(chart),beatsLeft:Infinity})
     const portraits=draw.mock.calls.filter(([,key])=>isPerformer(key))
     const sheet={bongpang:'hamma',ch10:'ch10-quiz',ch11:'ch11-karaoke',signoff:'ch12-signoff'}
     expect(portraits.every(([,key])=>key.startsWith(sheet[chart.track as keyof typeof sheet]+'/'))).toBe(true)
@@ -293,11 +295,11 @@ it('renders a single live 408 × 456 camera, with three unscaled copies and one 
     for(const start of lesson?[3,11]:[67,75,83,91]) {
       for(const offset of [-.01,0,1.1,2.5,3.4,4.99,5]) {
         if(start+offset>=chart.length) continue
-        const beat=start+offset,sec=beat*.4,reactions=new Reactions(chart)
+        const beat=start+offset,sec=beat*beatDuration(chart),reactions=new Reactions(chart)
         for(const {row} of demonstration(chart)) if(row.sec<=sec) reactions.respond(row,row.sec)
         readings.copy.length=readings.paints=readings.blurred=0
         blit.mockClear();copy.mockClear();draw.mockClear();room.mockClear()
-        renderer.render({chart,reactions,practice:lesson,beat,sec,beatsLeft:Infinity,combo:reactions.streak})
+        renderer.render({chart,reactions,practice:lesson,beat,sec,beatSec:beatDuration(chart),beatsLeft:Infinity,combo:reactions.streak})
         const split=offset>=0 && offset<5
         const copies=blit.mock.calls.filter(([src])=>src===feed)
         expect(copies).toEqual(split?[[feed,20,80],[feed,436,80],[feed,852,80]]:[])
@@ -327,12 +329,12 @@ it('shows the missing slot at the packing bench and starts the next order empty'
   const chart=charts.bongpang,reactions=new Reactions(chart)
   const steps=demonstration(chart)
   function shot(beat:number) {
-    while(steps.length && steps[0].row.sec<=beat*.4) {
+    while(steps.length && steps[0].row.sec<=beat*beatDuration(chart)) {
       const {row}=steps.shift()!
       reactions.respond(row.index===0?{...row,grade:'Miss'}:row,row.sec)
     }
     readings.copy.length=sprites.length=0
-    renderer.render({chart,reactions,beat,sec:beat*.4,combo:reactions.streak,beatsLeft:Infinity})
+    renderer.render({chart,reactions,beat,sec:beat*beatDuration(chart),combo:reactions.streak,beatSec:beatDuration(chart),beatsLeft:Infinity})
     expect(sprites.some(s=>isPerformer(s) && !s.startsWith('hamma/'))).toBe(false)
     return [...readings.copy]
   }
@@ -361,12 +363,13 @@ it('budgets a 60 Hz perfect run of each full chart, including fever, curtain and
     createElement.mockClear()
     renderer.prepare(chart.track)
     const reactions=new Reactions(chart), demo=demonstration(chart)
-    const f:Frame={chart,beat:0,sec:0,reactions,beatsLeft:Infinity,combo:0}
-    const count=chart.length*24
+    const f:Frame={chart,beat:0,sec:0,reactions,beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0}
+    const map=new TempoMap(chart.tempo)
+    const count=Math.ceil(map.beatToSec(chart.length)*60)
     let sum=0,blur=0,peak=0,blurPeak=0,curtainPeak=0,feverPeak=0
     for(let i=0;i<count;i++) {
-      f.beat=i/24
       f.sec=i/60
+      f.beat=map.secToBeat(f.sec)
       while(demo.length && demo[0].row.sec<=f.sec+1e-7) {
         const {row}=demo.shift()!
         reactions.respond(row,row.sec)
@@ -377,11 +380,11 @@ it('budgets a 60 Hz perfect run of each full chart, including fever, curtain and
       const {paints,blurred}=readings
       if(chart.track==='final-remix') {
         if(f.beat>=128 && blurred) throw Error('Blur at '+f.beat)
-        if(i%(32*24)===0) {
+        if(f.beat%sectionBeats===0) {
           // New props are baked asynchronously after the transition frame.
           expect(createElement).not.toHaveBeenCalled()
           await Promise.resolve()
-          expect(new Set(Object.keys(Reflect.get(renderer,'active')))).toEqual(new Set(stageWindow(chart.track,i/(32*24))))
+          expect(new Set(Object.keys(Reflect.get(renderer,'active')))).toEqual(new Set(stageWindow(chart.track,f.beat/sectionBeats)))
           createElement.mockClear()
         }
       }
@@ -397,7 +400,9 @@ it('budgets a 60 Hz perfect run of each full chart, including fever, curtain and
     audit.push({track:chart.track,avg:sum/count,peak,blurAvg:blur/count,blurPeak,curtainPeak,feverPeak})
   }
   console.table(audit)
-  expect(frames).toBe(47_232) // 1,968 beats, including the full 28-bar QA splice.
+  const total=Object.values(charts).reduce((sum,c)=>sum+Math.ceil(c.length*3600/c.tempo[0].bpm),0)
+  expect(frames).toBe(total)
+  console.log('Simulated 60 Hz frames',frames)
   for(const row of audit) {
     // Keep the original per-frame ceilings even as the charts grow.
     const [avg,peak,blur]={
@@ -439,7 +444,7 @@ it('keeps the debut chat readable throughout the flip, hold, success and fault',
       const beat=base+local
       if(beat===3) reactions.respond({...row,grade},row.sec)
       readings.alpha=NaN
-      renderer.render({chart,reactions,beat,sec:beat*.4,beatsLeft:Infinity,combo:0})
+      renderer.render({chart,reactions,beat,sec:beat*beatDuration(chart),beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0})
       expect(readings.alpha).toBe(.88)
     }
   }
@@ -449,12 +454,12 @@ it('shows both studio snaps, the repeat call and the finale at the chart beats',
   const {renderer,readings,sprites}=setup()
   const chart=charts.ch06, reactions=new Reactions(chart), demo=demonstration(chart)
   for(const beat of [2,3.9,18,19.9,34,35,36,37,38,39,50,51.9,86,94,95.9]) {
-    while(demo.length && demo[0].row.sec<=beat*.4+1e-7) {
+    while(demo.length && demo[0].row.sec<=beat*beatDuration(chart)+1e-7) {
       const {row}=demo.shift()!
       reactions.respond(row,row.sec)
     }
     sprites.length=readings.copy.length=0
-    renderer.render({chart,reactions,beat,sec:beat*.4,beatsLeft:Infinity,combo:0})
+    renderer.render({chart,reactions,beat,sec:beat*beatDuration(chart),beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0})
     if(beat===36 || beat===37) {
       expect(sprites).toContain('ch06-mocap/ready')
       expect(readings.copy).toContain('N포즈')
@@ -480,12 +485,12 @@ it('hides the covered performer, shows live progress and reveals the completed p
   const chart=charts.ch06, reactions=new Reactions(chart)
   const demo=demonstration(chart)
   for(const beat of [66.5,73.5,78.5]) {
-    while(demo.length && demo[0].row.sec<=beat*.4) {
+    while(demo.length && demo[0].row.sec<=beat*beatDuration(chart)) {
       const {row}=demo.shift()!
       reactions.respond(row,row.sec)
     }
     sprites.length=readings.copy.length=0
-    renderer.render({chart,reactions,beat,sec:beat*.4,beatsLeft:Infinity,combo:0})
+    renderer.render({chart,reactions,beat,sec:beat*beatDuration(chart),beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0})
     if(beat===73.5) {
       expect(sprites.some(isPerformer)).toBe(false)
       expect(readings.copy).not.toContain('MOCAP   /   03')
@@ -503,7 +508,7 @@ it('stamps all 24 selected responses at the matching angle with the correct quip
     reactions.respond(row,row.sec)
     readings.copy.length=0
     readings.rotation=0
-    renderer.render({chart,reactions,beat:beat+.55,sec:row.sec+.22,beatsLeft:Infinity,combo:row.index+1})
+    renderer.render({chart,reactions,beat:beat+.22/beatDuration(chart),sec:row.sec+.22,beatSec:beatDuration(chart),beatsLeft:Infinity,combo:row.index+1})
     expect(readings.copy).toContain(job)
     if(kind==='yeongcha' && beat%4===2) {
       expect(readings.copy).toContain('한 번 더!')
@@ -527,7 +532,7 @@ it('teases an actual wrong stamp in both the channel and FINAL, never a correct 
         ...row,grade:'Miss',wrongLane:action==='wrong',deltaMs:action==='timeout'?null:0
       },row.sec)
       readings.copy.length=0
-      renderer.render({chart,reactions,beat:beat+.5,sec:row.sec+.2,beatsLeft:Infinity,combo:0})
+      renderer.render({chart,reactions,beat:beat+.2/beatDuration(chart),sec:row.sec+.2,beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0})
       expect(readings.copy.some(line=>line.includes('기특해'))).toBe(action==='wrong')
     }
   }
@@ -537,10 +542,10 @@ it('redacts one line per correct tap, punches for two frames and avoids duplicat
   const {renderer,readings}=setup()
   const chart=charts.ch04, reactions=new Reactions(chart)
   const demo=demonstration(chart)
-  const f={chart,reactions,beat:37,sec:14.8,beatsLeft:Infinity,combo:0}
+  const f={chart,reactions,beat:37,sec:14.8,beatSec:beatDuration(chart),beatsLeft:Infinity,combo:0}
   function render(beat:number) {
     f.beat=beat
-    f.sec=beat*.4
+    f.sec=beat*beatDuration(chart)
     readings.copy.length=readings.writes=0
     renderer.render(f)
     expect(readings.copy).toEqual(expect.arrayContaining(['A / ←','D / J / →']))

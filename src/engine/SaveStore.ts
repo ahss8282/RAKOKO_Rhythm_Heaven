@@ -1,8 +1,9 @@
-import { scoring, type Difficulty } from './Judgement'
+import { gradeThresholds, type Difficulty } from './Judgement'
 import { firstSet, secondSet, thirdSet, hubTracks, type HubTrack, type Track } from './ChartLinter'
 
 export const SAVE_KEY='rakoko_rhythm_save_v1'
 export const UNLOCK_KEY='rakoko.unlockAll'
+export const SKIP_PRACTICE_KEY='rakoko.skipPractice'
 export const FPS60_KEY='rakoko.fps60'
 const ranks=['S','A','B','C'] as const
 export type Rank=typeof ranks[number]
@@ -25,7 +26,8 @@ export const preferences:StoragePort={
 }
 
 export function rankFor(accuracy:number, difficulty:Difficulty='normal'):Rank {
-  return accuracy>=98?'S':accuracy>=90?'A':accuracy>=scoring[difficulty].clear?'B':'C'
+  const {S,A,B}=gradeThresholds(difficulty)
+  return accuracy>=S?'S':accuracy>=A?'A':accuracy>=B?'B':'C'
 }
 const count=(v:number)=>Number.isSafeInteger(v) && v>=0?v:0
 

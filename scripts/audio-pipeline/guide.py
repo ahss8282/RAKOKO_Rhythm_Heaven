@@ -3,11 +3,10 @@ import json
 import wave
 import numpy as np
 
-from common import AUDIO, BAR, BEAT, FINAL, MEDLEYS, REMIX1, REMIX2, STUDIO, NEW_GRIDS, PART3, RATE, ROOT, decode, fade, ff, wav
+from common import AUDIO, BAR, BEAT, FINAL, MEDLEYS, REMIX1, REMIX2, STUDIO, NEW_GRIDS, PART3, RATE, SPELL, decode, fade, ff, wav
 from common import CHUNK_FRAMES, ENCORE, PUBLIC, STUDIO_BARS, digest
+from common import REMIX_SOURCES_150, bar_frames, beat_frames, track_bpm, track_frames
 from master import blackout_envelope
-
-SPELL = json.loads((ROOT / "src/stages/ch02_patterns.json").read_text(encoding="utf8"))
 
 
 def phrases():
@@ -24,12 +23,13 @@ def phrases():
 
 def bridge_pockets(x):
     """Ease out the straight backbeat and leave space for the two delayed transients."""
+    step = beat_frames("ch02")
     for beat, key, p in phrases():
         if key != "C":
             continue
         for offset in (p["calls"][-1], p["responses"][-1]):
-            at = round((beat + offset) * BEAT)
-            straight = int(beat + offset) * BEAT
+            at = round((beat + offset) * step)
+            straight = int(beat + offset) * step
             lo, hi = straight - 1200, at + 7200
             samples = np.arange(lo, hi)
             # Suppress beat four more deeply than beat two. Use a raised
@@ -64,8 +64,9 @@ def pattern_c_pockets(x, track):
     ramp = RATE//100
     envelope = fade(np.ones((12*ramp, 1)), ramp)
     wet = (10**(db/20)-1)*np.sin(envelope*np.pi/2)**2
+    step = beat_frames(track)
     for beat in beats:
-        start = round(beat*BEAT)-ramp
+        start = round(beat*step)-ramp
         end = start+len(wet)
         region = x[start-half:end+half]
         band = np.column_stack([np.convolve(channel, high, "valid") for channel in region.T])
@@ -81,8 +82,10 @@ def pocket_balance(x, track, edit):
     n = RATE//10
     band = np.fft.rfftfreq(n, 1/RATE) >= edit["highpassHz"]
 
+    step = beat_frames(track)
+
     def powers(offset):
-        starts = [round((beat+offset)*BEAT) for beat in edit["beats"]]
+        starts = [round((beat+offset)*step) for beat in edit["beats"]]
         windows = np.stack([x[i:i+n] for i in starts])
         spectrum = np.fft.rfft(windows, axis=1)
         return (abs(spectrum[:, band])**2).sum(axis=(1, 2))
@@ -94,7 +97,8 @@ def pocket_balance(x, track, edit):
 def masking_db(path):
     """Stereo 1–4 kHz RMS (dBFS) over the first 100 ms of straight beat 4 in each C bar."""
     x = decode(path)
-    offsets = [(beat + int(p["responses"][-1])) * BEAT for beat, key, p in phrases() if key == "C"]
+    step = beat_frames("ch02")
+    offsets = [(beat + int(p["responses"][-1])) * step for beat, key, p in phrases() if key == "C"]
     n = RATE // 10
     power = abs(np.fft.rfft(np.stack([x[i:i+n] for i in offsets]), axis=1) / n)**2
     hz = np.fft.rfftfreq(n, 1/RATE)
@@ -108,8 +112,10 @@ def shape(path, track):
              "-ac", 2, "-f", "f32le", "-").stdout
     bass = np.frombuffer(low, "<f4").reshape(-1, 2)
 
+    step = beat_frames(track)
+
     def pocket(start, end, dry, sub):
-        lo, hi = max(0, round(start*BEAT)-864), round(end*BEAT)
+        lo, hi = max(0, round(start*step)-864), round(end*step)
         part = slice(lo, hi)
         ramp = np.arange(hi-lo)
         wet = np.clip(np.minimum(ramp/864, (hi-lo-1-ramp)/240), 0, 1)[:, None]
@@ -186,11 +192,13 @@ def shape(path, track):
         grid = NEW_GRIDS[track]
         for cycle, key in enumerate(grid["sections"]):
             cycle_pockets(track, key, cycle*grid["length"], grid["length"])
+        if track == "sebae":
+            pattern_c_pockets(x, track)
         if track == "signoff":
             # Clear the last bar for the CRT and lone microphone click.
-            x[92*BEAT-480:92*BEAT] *= np.linspace(1, 0, 480)[:,None]
-            x[92*BEAT:95*BEAT] = 0
-            x[95*BEAT:95*BEAT+96] *= np.linspace(0, 1, 96)[:,None]
+            x[92*step-480:92*step] *= np.linspace(1, 0, 480)[:,None]
+            x[92*step:95*step] = 0
+            x[95*step:95*step+96] *= np.linspace(0, 1, 96)[:,None]
         wav(path, x)
         return
     if track != "ch06":
@@ -213,10 +221,11 @@ def shape(path, track):
 
 def check_pulse(path):
     audio = decode(path)
-    expected = len(STUDIO["sections"])*STUDIO["length"]*BEAT
-    if len(audio) != expected or STUDIO["bpm"]*BEAT != 60*RATE:
+    step = beat_frames("ch06")
+    expected = track_frames("ch06")
+    if len(audio) != expected or STUDIO["bpm"]*step != 60*RATE:
         raise ValueError("Invalid studio grid")
-    beats = np.mean(audio.reshape(-1, BEAT, 2)**2, axis=(1, 2))
+    beats = np.mean(audio.reshape(-1, step, 2)**2, axis=(1, 2))
     if beats.min() < max(1e-8, np.median(beats)*.08):
         raise ValueError("Studio pulse dropped out")
 
@@ -325,17 +334,27 @@ def part3_bar(play, scene, bar, bass, triad):
             play(base+3.25+j/4, "snare", .21, .06+.026*j, j*.23-.24)
 
 
-def final_source(track, *, preview=False):
-    """Read the installed master directly. Only offline guides may use synthetic CH.03."""
-    folder = PUBLIC / track
+def medley_source(track, *, preview=False):
+    """Prefer the frozen take. Never silently fall back from a corrupt archive."""
+    folder = REMIX_SOURCES_150 / track
+    if not folder.exists() and track_bpm(track) == 150:
+        folder = PUBLIC / track
     source = folder / "main.wav"
-    sha = digest(source)
-    meta = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
-    receipt = json.loads((folder / "audio_provenance.json").read_text(encoding="utf8"))
-    live = receipt.get("provider") == "lyria4" and receipt.get("model") == "lyria-4"
-    synthetic = preview and track == "ch06" and receipt.get("provider") == "synthetic"
-    if (not (live or synthetic) or receipt["track"] != track or meta["files"]["main.wav"]["sha256"] != sha
-            or (track == "ch06" and meta["bars"] != STUDIO_BARS)):
+    try:
+        sha = digest(source)
+        meta = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
+        receipt = json.loads((folder / "audio_provenance.json").read_text(encoding="utf8"))
+        live = (receipt["provider"] == "lyria4" and receipt["model"] == "lyria-4"
+                and receipt["analysis"]["bpm"] == 150)
+        synthetic = preview and track == "ch06" and receipt["provider"] == "synthetic"
+        record = meta["files"]["main.wav"]
+        with wave.open(str(source), "rb") as src:
+            valid = (src.getparams()[:3] == (2, 2, RATE) and meta["sampleRate"] == RATE
+                     and src.getnframes() == record["frames"] == meta["bars"] * BAR
+                     and meta["track"] == receipt["track"] == track and record["sha256"] == sha)
+    except (OSError, ValueError, KeyError, TypeError, wave.Error, EOFError) as error:
+        raise ValueError(f"{track}: invalid or incomplete 150 BPM master") from error
+    if not valid or not (live or synthetic) or (track == "ch06" and meta["bars"] != STUDIO_BARS):
         raise ValueError(f"{track}: live master mismatch")
     return source, sha
 
@@ -356,7 +375,7 @@ def final_medley(path, *, preview=False):
         if at != i * CHUNK_FRAMES:
             raise ValueError("Off-grid section boundary")
         track = section["channel"] if section["channel"] != "fever" else "ch01"
-        source, sha = final_source(track, preview=preview)
+        source, sha = medley_source(track, preview=preview)
         if sources.setdefault(track, sha) != sha:
             raise ValueError(f"{track}: live master mismatch")
         begin = (section["firstBar"]-1) * BAR
@@ -420,8 +439,8 @@ def arrange(track, path):
             raise ValueError("Expected a complete medley at 150 BPM")
     elif track == "ch06":
         progression = "D G Bm A  D Em G A  Bm F#m G A  D G Em A  Bm G Em A  D G A D".split()
-        if len(progression) != STUDIO_BARS or STUDIO["length"] != 16 or STUDIO["bpm"] != 150:
-            raise ValueError("Expected six four-bar calibration cycles at 150 BPM")
+        if len(progression) != STUDIO_BARS or STUDIO["length"] != 16:
+            raise ValueError("Expected six four-bar calibration cycles")
         scenes = [track] * STUDIO_BARS
     else:
         progression = {"ch01": "D G Bm A D F#m G A", "ch04": "D Em G A Bm G D A",
@@ -435,14 +454,15 @@ def arrange(track, path):
                        "signoff": "G F#m Em A D Bm Em A G F#m Bm Em A D G A D F#m G Bm Em A D D"}[track].split()
         grid = NEW_GRIDS[track]
         scenes = [track] * (len(grid["sections"]) * grid["length"] // 4)
-    audio = np.zeros((len(scenes)*BAR, 2))
+    step = beat_frames(track)
+    audio = np.zeros((len(scenes)*bar_frames(track), 2))
     seed = 309+PART3.index(track) if track in PART3 else 108 if track=="sebae" else medley["bars"] if medley else int(track[-1])
     rng = np.random.default_rng(seed)
     part2 = track in ("ch03", "ch05", "sebae", "remix-2")
 
     def play(beat, note, length, gain, pan=0, timbre=None):
-        start = round(beat * BEAT)
-        dst = audio[start:start+round(length*BEAT)]
+        start = round(beat * step)
+        dst = audio[start:start+round(length*step)]
         t = np.arange(len(dst)) / RATE
         if note in ("kick", "march_kick"):
             x = np.sin(2*np.pi*(52*t + 2.4*(1-np.exp(-t*65)))) * np.exp(-t*20)
@@ -608,7 +628,7 @@ def prepare(work, tracks=None):
     if not transition and "ch02" not in tracks:
         return
     spell = decode(AUDIO / "fixture/spell.flac")
-    if len(spell) != 32 * BAR:
+    if len(spell) != track_frames("ch02"):
         raise ValueError("Need the full 32-bar shrine take")
     shrine = work / "ch02-guide.wav"
     wav(shrine, fade(spell))

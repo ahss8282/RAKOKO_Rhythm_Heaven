@@ -43,7 +43,7 @@ try {
       if(this.canvas.id==='game' && banners.has(img)) {
         window.labels.add(banners.get(img))
         window.bannerAt??=this.canvas.dataset.phase==='main'?
-          (window.ctx.getOutputTimestamp().contextTime-window.mainAt)/.4:-1
+          (window.ctx.getOutputTimestamp().contextTime-window.mainAt)/window.beatSec:-1
       }
       return blit.call(this,img,...args)
     }
@@ -52,7 +52,7 @@ try {
   await page.evaluate(()=>document.fonts.ready)
   const until=beat=>page.waitForFunction(b=>{
     const {contextTime,performanceTime}=window.ctx.getOutputTimestamp()
-    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainAt+b*.4-.012
+    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainAt+b*window.beatSec-.012
   },beat,{polling:4,timeout:20000})
   const tracks=process.argv.length>2?process.argv.slice(2):['ch01','ch07','ch03','sebae','remix-2']
   if(tracks.some(id=>id.includes('remix'))) await setSwitch(page,'unlockAll',true)
@@ -60,7 +60,7 @@ try {
     const part=['ch01','ch02','ch04','ch06','remix-1'].includes(id)?1:
       ['ch07','ch05','ch03','sebae','remix-2'].includes(id)?2:3
     await page.click('[data-part="'+part+'"]')
-    await page.evaluate(()=>{window.mainAt=null;window.bannerAt=null;window.labels.clear()})
+    await page.evaluate(sec=>{window.beatSec=sec;window.mainAt=null;window.bannerAt=null;window.labels.clear()},60/charts[id].tempo[0].bpm)
     await page.click('[data-track="'+id+'"]')
     if(!id.startsWith('remix-')) {
       await page.waitForSelector('#game[data-phase="listen"]')

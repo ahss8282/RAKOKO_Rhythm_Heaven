@@ -9,6 +9,8 @@ export const scoring = {
   normal: { good: .65, clear: 75, label:'노말' },
   hard: { good: .50, clear: 85, label:'어려움' },
 }
+export const rankThresholds={S:98,A:90} as const
+export const gradeThresholds=(difficulty:Difficulty)=>({B:scoring[difficulty].clear,...rankThresholds})
 export function difficultyFor(value:unknown):Difficulty {
   return value==='hard'||value==='veteran'||value==='expert'?'hard':'normal'
 }

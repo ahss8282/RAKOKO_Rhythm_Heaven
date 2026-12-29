@@ -1,11 +1,12 @@
-from common import BARS, BAR, RATE, decode, fade, ff, wav
+from common import RATE, track_bpm, track_frames, decode, fade, ff, wav
 from analyze import analyze
 
 
 def align(raw, track, work):
-    info = analyze(raw)
-    ratio = 150 / info["bpm"]
-    if abs(info["bpm"] / 150 - 1) > .02500001:
+    target = track_bpm(track)
+    info = analyze(raw, target)
+    ratio = target / info["bpm"]
+    if abs(info["bpm"] / target - 1) > .02500001:
         raise ValueError(f'{track} measured {info["bpm"]} BPM. Drift exceeds ±2.5%. Re-roll this track.')
     frame = info["onsetFrame"]
     trim = f"atrim=start_sample={frame}" if frame >= 0 else f"adelay={-frame}S:all=1"
@@ -15,7 +16,7 @@ def align(raw, track, work):
     dst = work / f"{track}-aligned.wav"
     ff("-i", raw, "-af", chain, "-ac", 2, dst)
     x = decode(dst)
-    n = BARS[track] * BAR
+    n = track_frames(track)
     if len(x) < n - int(.08 * RATE):
         raise ValueError(f"{track} ends early. Re-roll for the full guide duration.")
     ff("-i", dst, "-af", f"apad=whole_len={n},atrim=end_sample={n}", work / "crop.wav")

@@ -32,7 +32,7 @@ interface Reaction extends Verdict {
   wrongTap:boolean
   chapter:Scene
 }
-type Feedback = { sound:string; clear?:string }
+export type Feedback = { sound:string; clear?:string; clearDelay?:number }
 // Score and choreography use note time. Animations use the actual moment the
 // player acted (or the timeout appeared), including latency compensation.
 export class Reactions {
@@ -127,7 +127,11 @@ export class Reactions {
     if(chapter==='ch10') {
       const right=notes[row.index].lane==='right'
       if(phrase.pattern!=='C') return {sound:right?'hit_ch10_buzz_x':'hit_ch10_buzz_o'}
-      if(local===11) return {sound:'hit_ch10_launch',clear:this.complete(phrase)?'react_ch10_giteuk':undefined}
+      if(local===11) return {
+        sound:'hit_ch10_launch',
+        clear:this.complete(phrase)?'react_ch10_giteuk':undefined,
+        clearDelay:this.tempo.beatToSec(1)
+      }
       return {sound:right?'hit_ch10_confirm':'hit_ch10_install'}
     }
     if(chapter==='ch11') {

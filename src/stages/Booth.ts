@@ -13,7 +13,7 @@ export function cameraTake(f:Frame) {
   const stop=f.chart.notes.find(n=>n.beat===base+3)?.kind==='rest'
   const event=f.reactions.onBeat(base+3), age=event?f.sec-event.at:Infinity
   const hold=stop && local>=2
-  const t=event?age/Math.max(.01,age+(4-local)*.4):0
+  const t=event?age/Math.max(.01,age+(4-local)*f.beatSec):0
   const phase=!event?hold && local<3?'peek':'locked':
     !stop?event.grade==='Miss'?'late':'greet':
     t<.22?'flinch':t<.62?'cover_face':t<.79?'blackout':'standby'
@@ -193,7 +193,7 @@ export class Booth {
       circle(c,640+d*512,194,42,dark,mint,4)
       text(c,label,640+d*512,197,46,cream,960)
     }
-    confetti(c,f.sec-start*.4,[gold,mint,'#ff83b3',cream])
+    confetti(c,f.sec-start*f.beatSec,[gold,mint,'#ff83b3',cream])
     badge(c,f,'fever')
     cueStrip(c,f,'ON AIR')
   }

@@ -1,5 +1,5 @@
 import { channelCode, displayOrder, hubTracks, isTwoButton, type HubTrack, type Scene, type Track } from '../engine/ChartLinter'
-import { FPS60_KEY, preferences, type SaveStore } from '../engine/SaveStore'
+import { FPS60_KEY, SKIP_PRACTICE_KEY, preferences, type SaveStore } from '../engine/SaveStore'
 import { difficultyFor, scoring, type Difficulty } from '../engine/Judgement'
 import { ChannelChat, emotes, inlineChat, previewLine, type Channel } from '../engine/ChannelChat'
 import { demoButton, keyLabels } from '../stages/KeyGuides'
@@ -20,6 +20,7 @@ export class ChzzkShell {
   mode: Mode = 'hub'
   chaos = preferences.getItem('rakoko.chaos') !== 'false'
   assistRail = preferences.getItem('rakoko.assistRail') === 'true'
+  skipPractice = preferences.getItem(SKIP_PRACTICE_KEY) === 'true'
   fps60 = preferences.getItem(FPS60_KEY) === 'true'
   private pendingFeed = false
   private paused = false
@@ -86,6 +87,12 @@ export class ChzzkShell {
       if (!(e.target as HTMLElement).closest('.compose')) this.closePicker()
       if (!(e.target as HTMLElement).closest('nav') && !prefs.hidden) $('settings').click()
     })
+    const skip = $<HTMLInputElement>('skipPractice')
+    skip.checked = this.skipPractice
+    skip.onchange = () => {
+      this.skipPractice = skip.checked
+      preferences.setItem(SKIP_PRACTICE_KEY, String(this.skipPractice))
+    }
     const fps = $<HTMLInputElement>('fps60')
     fps.checked = this.fps60
     fps.onchange = () => {

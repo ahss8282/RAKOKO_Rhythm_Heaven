@@ -37,13 +37,14 @@ it('round trips ticks through 150 to 160 BPM and rounds absolute samples once', 
 })
 
 it('places loop exits on exact PCM samples for 100 repeats and a fractional origin', () => {
-  for (const rate of [44100,48000]) {
+  for (const rate of [44100,48000]) for(const bpm of [120,128,150,160,180]) {
+    const map=new TempoMap([{beat:0,bpm}])
     let played = 0
     const origin = 1729.125
     for (let i=1; i<=100; i++) {
-      played += rate * 6.4
-      expect(Math.abs(barTime(origin, i*4, rate)-origin-played/rate)).toBeLessThan(.002)
-      expect(Math.round((barTime(origin, i*4, rate)-origin)*rate)).toBe(played)
+      played += rate * 16 * 60 / bpm
+      expect(Math.abs(barTime(map, origin, i*4, rate)-origin-played/rate)).toBeLessThan(.002)
+      expect(Math.round((barTime(map, origin, i*4, rate)-origin)*rate)).toBe(played)
     }
   }
 })

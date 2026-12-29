@@ -9,13 +9,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "audio"
+REMIX_SOURCES_150 = AUDIO / "remix-sources-150"
 PUBLIC = ROOT / "public/audio"
 RATE = 48000
+SUPPORTED_BPMS = (100, 120, 125, 128, 144, 150, 160, 180)
+# Fixed edit grid for the remixes and QA splice.
 BEAT = 19200
 BAR = BEAT * 4
 PART3 = ("bongpang", "ch10", "ch11", "signoff")
 NEW_GRIDS = {track: json.loads((ROOT / f"src/stages/{track}_patterns.json").read_text(encoding="utf8"))
              for track in ("ch01", "ch04", "ch07", "ch05", "ch03", "sebae", *PART3)}
+SPELL = json.loads((ROOT / "src/stages/ch02_patterns.json").read_text(encoding="utf8"))
 STUDIO = json.loads((ROOT / "src/stages/ch06_patterns.json").read_text(encoding="utf8"))
 STUDIO_BARS = len(STUDIO["sections"]) * STUDIO["length"] // 4
 BARS = {"ch02": 32, "ch06": STUDIO_BARS, "m1-transition": 4 + STUDIO_BARS,
@@ -32,9 +36,32 @@ REMIX1 = json.loads((ROOT / "src/stages/remix1_patterns.json").read_text(encodin
 REMIX2 = json.loads((ROOT / "src/stages/remix2_patterns.json").read_text(encoding="utf8"))
 MEDLEYS = {"remix-1": REMIX1, "remix-2": REMIX2, "final-remix": FINAL}
 BARS.update({name: grid["bars"] for name, grid in MEDLEYS.items()})
+GRIDS = {"ch02": SPELL, "ch06": STUDIO, **NEW_GRIDS, **MEDLEYS}
 CHAPTER_CUES = BANKS["ch02"] + BANKS["ch06"]
 # FINAL and the standalone signoff share the same recorded stamp.
 CUES = list(dict.fromkeys(name for bank in BANKS.values() for name in bank))
+
+
+def track_bpm(track):
+    bpm = 150 if track == "m1-transition" else GRIDS[track]["bpm"]
+    if type(bpm) is not int or bpm not in SUPPORTED_BPMS or (track in MEDLEYS and bpm != 150):
+        raise ValueError(f"{track}: unsupported BPM {bpm}")
+    return bpm
+
+
+def beat_frames(track):
+    frames, remainder = divmod(RATE * 60, track_bpm(track))
+    if remainder:
+        raise ValueError(f"{track}: fractional frames per beat")
+    return frames
+
+
+def bar_frames(track):
+    return 4 * beat_frames(track)
+
+
+def track_frames(track):
+    return BARS[track] * bar_frames(track)
 
 
 def digest(path):

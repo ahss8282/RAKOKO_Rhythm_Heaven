@@ -13,7 +13,7 @@ function guide(id:Chapter,step:number,beat:number,demo:boolean) {
   practice.index=step
   practice.mode=demo?'listen':'try'
   const {chart}=practice.step
-  return timingSlots({chart,practice,beat,sec:beat*.4,beatsLeft:Infinity,combo:0,reactions:new Reactions(chart)})
+  return timingSlots({chart,practice,beat,sec:beat*60/chart.tempo[0].bpm,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity,combo:0,reactions:new Reactions(chart)})
 }
 
 it('keeps the complete answer in place across beat five, including offset walk and packing calls',()=>{

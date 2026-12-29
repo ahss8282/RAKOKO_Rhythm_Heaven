@@ -150,7 +150,7 @@ export class NewYear {
     const perfect=recent && last.grade==='Perfect'
     const hit=recent && !missed?Math.sin(Math.PI*clamp(dt/.38)):0
     const bow=up?0:hit
-    const ending=Math.max(0,sec-f.chart.length*.4)
+    const ending=Math.max(0,sec-f.chart.length*f.beatSec)
     atlas.background(c,'sebae')
     if(!clear) this.title(c)
     this.panels(c)

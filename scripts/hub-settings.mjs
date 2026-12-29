@@ -24,9 +24,10 @@ export async function checkPart(page,part,remixOpen,clears=0) {
 }
 
 export async function checkFreshHub(page) {
-  assert.deepEqual(await page.evaluate(()=>['rakoko.unlockAll','rakoko.chaos'].map(k=>localStorage.getItem(k))),[null,null])
+  assert.deepEqual(await page.evaluate(()=>['rakoko.unlockAll','rakoko.skipPractice','rakoko.chaos'].map(k=>localStorage.getItem(k))),[null,null,null])
   await page.click('#settings')
   assert.equal(await page.isChecked('#preferences:visible #unlockAll'),false)
+  assert.equal(await page.getByRole('switch',{name:'연습 자동 스킵'}).isChecked(),false)
   assert.equal(await page.isChecked('#preferences:visible #chaos'),true)
   await page.click('#settings')
   for(const part of [1,2,3]) {

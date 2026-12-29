@@ -7,10 +7,9 @@ export const offsetStep = (n: number) => Math.max(-150, Math.min(150, Math.round
 export const storedOffset = () => offsetStep(Number(preferences.getItem('rakoko.offset')))
 export const LOOKAHEAD = .15
 export const TICK_MS = 25
-const seconds = new TempoMap()
 
-export function barTime(origin: number, bar: number, rate = 48000) {
-  return origin + seconds.beatToSample(bar * 4, rate) / rate
+export function barTime(map: TempoMap, origin: number, bar: number, rate = 48000) {
+  return origin + map.beatToSample(bar * 4, rate) / rate
 }
 
 export function toOutputTime(ms: number, stamp: AudioTimestamp, now: number, wallMs: number, latency = 0) {
@@ -43,16 +42,16 @@ export class AudioClock {
   inputAt(event: Event) { return this.outputAt(event.timeStamp) - this.offsetMs / 1000 }
   get startTime() { return this.origin }
 
-  start(main: Chart, practice?: Chart) {
+  start(main: Chart, practice?: Chart, countIn=false) {
     this.stop()
     this.mainChart = main
     this.mainMap = new TempoMap(main.tempo)
     this.practice = practice
     this.origin = Math.ceil((this.ctx.currentTime + .35) * this.ctx.sampleRate) / this.ctx.sampleRate
-    if(isRemix(main.track)) {
+    if(isRemix(main.track) || countIn) {
       for(let i=0;i<4;i++)
         this.mixer.play(i===3?'ui_count_go':'ui_count_tick','cue',this.origin+this.mainMap.beatToSec(i))
-      this.origin=barTime(this.origin,1,this.ctx.sampleRate)
+      this.origin=barTime(this.mainMap,this.origin,1,this.ctx.sampleRate)
     }
     this.nextMain = 0
     this.nextTransition = 0
@@ -92,7 +91,7 @@ export class AudioClock {
     if(graduated) {
       // One bar for the stamp, one for count-in, with no render-frame offset.
       const lastBar=Math.round(this.mainMap.secToBeat(boundary-this.origin)/4)
-      start=barTime(this.origin,lastBar+2,rate)
+      start=barTime(this.mainMap,this.origin,lastBar+2,rate)
       this.mixer.play('ui_practice_ok','reaction')
       for(let i=0;i<4;i++)
         this.mixer.play(i===3?'ui_count_go':'ui_count_tick','cue',start-this.mainMap.beatToSec(4-i))

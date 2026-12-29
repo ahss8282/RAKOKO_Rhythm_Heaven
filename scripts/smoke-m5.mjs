@@ -28,10 +28,6 @@ export async function playPart3(page,snap=async()=>{},includeFinal=false) {
       return start.apply(this,args)
     }
   })
-  const until=beat=>page.waitForFunction(b=>{
-    const {contextTime,performanceTime}=window.device.getOutputTimestamp()
-    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainStart+b*.4-.006
-  },beat,{polling:4,timeout:12000})
   const scene=async expected=>assert.equal(await page.getAttribute('#game','data-scene'),expected)
   const shots={
     bongpang:[[73.32,'bongpang']], ch10:[[26.36,'quiz'],[60.8,'launcher']],
@@ -50,6 +46,10 @@ export async function playPart3(page,snap=async()=>{},includeFinal=false) {
     }
     await page.mouse.move(0,0)
     await page.waitForFunction(()=>Number.isFinite(window.mainStart))
+    const until=beat=>page.waitForFunction(b=>{
+      const {contextTime,performanceTime}=window.device.getOutputTimestamp()
+      return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainStart+b-.006
+    },beat*60/charts[id].tempo[0].bpm,{polling:4,timeout:12000})
     const notes=charts[id].notes.filter(n=>n.kind==='tap')
     for(const [i,{beat,lane}] of notes.entries()) {
       await until(beat)

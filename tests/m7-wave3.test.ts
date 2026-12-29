@@ -71,7 +71,7 @@ async function check(chart:Chart,grade:'Perfect'|'Miss') {
   await atlas.prepare(chart.track)
   renderer.prepare(chart.track)
   const reactions=new Reactions(chart), clock=new TempoMap(chart.tempo)
-  const frame:Frame={chart,reactions,beat:0,sec:0,combo:0,beatsLeft:Infinity}
+  const frame:Frame={chart,reactions,beat:0,sec:0,combo:0,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity}
   const seen=new Set<string>()
   let index=0
   for(let tick=-4*24;tick<chart.length*24;tick++) {

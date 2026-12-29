@@ -22,6 +22,7 @@ import effects
 from align import align
 from analyze import analyze
 from master import check, check_blackout
+from common import bar_frames, beat_frames, track_bpm, track_frames, REMIX_SOURCES_150
 from common import BANKS, BARS, BAR, BEAT, PUBLIC, RATE, CUES, digest, ff, save, decode
 
 
@@ -183,10 +184,12 @@ class AudioTest(unittest.TestCase):
                                 'ch05':24,'ch03':24,'sebae':24,'remix-2':32,'final-remix':112,
                                 'bongpang':24,'ch10':24,'ch11':24,'signoff':24})
         for track, bars in BARS.items():
+            self.assertEqual(track_bpm(track),180 if track=='ch10' else 150)
+            self.assertEqual(beat_frames(track)*track_bpm(track),RATE*60)
             folder = PUBLIC / track
             manifest = json.loads((folder / 'manifest.json').read_text())
             tempo = json.loads((folder / 'tempoMap.json').read_text())
-            self.assertEqual(tempo, {'ppq':480,'segments':[{'beat':0,'bpm':150}]})
+            self.assertEqual(tempo, {'ppq':480,'segments':[{'beat':0,'bpm':track_bpm(track)}]})
             self.assertEqual(manifest['bars'], bars)
             self.assertEqual(manifest['sampleRate'], RATE)
             expected=BANKS.get(track,BANKS['ch02']+BANKS['ch06'])
@@ -207,12 +210,13 @@ class AudioTest(unittest.TestCase):
                 exports['practice.wav']=4
             self.assertEqual(set(manifest['files']),set(exports))
             for name,n in exports.items():
-                self.assertEqual(len(decode(folder/name)), BAR*n)
+                self.assertEqual(len(decode(folder/name)), bar_frames(track)*n)
                 record = manifest['files'][name]
+                self.assertEqual(record['frames'],bar_frames(track)*n)
                 self.assertEqual(record['sha256'],digest(folder/name))
                 self.assertLessEqual(abs(record['LUFS_I']+16),1)
                 self.assertLessEqual(record['dBTP'],-1.5)
-            self.assertAlmostEqual(analyze(folder/'main.wav')['bpm'], 150, delta=.2)
+            self.assertAlmostEqual(analyze(folder/'main.wav',track_bpm(track))['bpm'], track_bpm(track), delta=.2)
         self.assertEqual(len(set(digest(PUBLIC/'cues'/(k+'.wav')) for k in CUES)),len(CUES))
         pitches=[]
         spoken_dings=0
@@ -235,6 +239,11 @@ class AudioTest(unittest.TestCase):
         self.assertEqual(len(pitches)+spoken_dings,2)
         self.assertEqual(pitches,sorted(set(pitches)))
         self.assertTrue(all(490<pitch<750 for pitch in pitches))
+
+    def test_guide_preview_cannot_replace_restored_live_masters(self):
+        for track in ('ch04','ch07','sebae'):
+            with self.subTest(track=track), self.assertRaises(ValueError):
+                build.guard_previews([track], provider='guide')
 
     def test_m5_previews_fail_closed_before_rendering(self):
         root=self.work/'public'
@@ -334,12 +343,12 @@ class AudioTest(unittest.TestCase):
             receipt=json.loads((PUBLIC/track/'audio_provenance.json').read_text())
             self.assertEqual(digest(sketch),receipt['guide_sha256'])
             self.assertIn("lyrics",lyria.DIRECTION[track])
-            self.assertAlmostEqual(analyze(sketch)['bpm'],150,delta=.1)
+            self.assertAlmostEqual(analyze(sketch,track_bpm(track))['bpm'],track_bpm(track),delta=.1)
             loop=decode(PUBLIC/track/'practice.wav')
-            self.assertEqual(loop.shape,(4*BAR,2))
+            self.assertEqual(loop.shape,(4*bar_frames(track),2))
             self.assertLess(abs(loop[0]-loop[-1]).max(),.001)
             main=decode(PUBLIC/track/'main.wav')
-            self.assertGreater(np.corrcoef(loop.ravel(),main[:4*BAR].ravel())[0,1],.98)
+            self.assertGreater(np.corrcoef(loop.ravel(),main[:len(loop)].ravel())[0,1],.98)
             if track=='signoff':
                 self.assertLess(abs(main[92*BEAT+240:95*BEAT-240]).max(),.001)
                 self.assertGreater(abs(main[95*BEAT:]).max(),.04)
@@ -460,16 +469,49 @@ class AudioTest(unittest.TestCase):
                 path=PUBLIC/track/name
                 source=ff('-i',path,'-t','0.01','-f','null','-').stderr.decode(errors='replace')
                 self.assertIn('48000 Hz, stereo',source.split('Stream mapping:')[0])
-                report=check(path,n*BAR)
+                report=check(path,n*bar_frames(track))
                 self.assertLessEqual(abs(report['LUFS_I']+16),1)
                 self.assertLessEqual(report['dBTP'],-1.5)
+
+    def test_original_set_masters(self):
+        for track,sha in [('remix-1','80806a57b1eeab3ef6184d3c381977546e7de035f91934d3e4ec9ac2a4376d68'),
+                          ('remix-2','685b6be90d309f220b7ea14c9ee036c52f0618e61efda343029b4bffea8b2018')]:
+            folder=PUBLIC/track
+            receipt=json.loads((folder/'audio_provenance.json').read_text())
+            self.assertEqual((receipt['provider'],receipt['model'],receipt['track']),('lyria4','lyria-4',track))
+            self.assertEqual(digest(folder/'main.wav'),sha)
+            self.assertEqual(track_frames(track),2457600)
+
+    def test_source_fallback_and_fail_closed_on_invalid_archive(self):
+        with patch.object(guide,'REMIX_SOURCES_150',self.work/'remix-sources-150'):
+            with self.assertRaisesRegex(ValueError,'150 BPM master'):
+                guide.medley_source('ch10')
+            for track in ('ch04','ch07','sebae'):
+                self.assertEqual(guide.medley_source(track)[0], PUBLIC/track/'main.wav')
+            live=PUBLIC/'ch01'
+            self.assertEqual(guide.medley_source('ch01')[0],live/'main.wav')
+            frozen=self.work/'remix-sources-150/ch01'
+            frozen.mkdir(parents=True)
+            for name in ('main.wav','manifest.json','audio_provenance.json'):
+                shutil.copyfile(live/name,frozen/name)
+            self.assertEqual(guide.medley_source('ch01')[0],frozen/'main.wav')
+            for file in ('manifest.json','audio_provenance.json'):
+                data=json.loads((live/file).read_text())
+                if file=='manifest.json':
+                    data['files']['main.wav']['sha256']='bad'
+                else:
+                    data['analysis']['bpm']=160
+                save(frozen/file,data)
+                with self.assertRaisesRegex(ValueError,'master mismatch'):
+                    guide.medley_source('ch01')
+                shutil.copyfile(live/file,frozen/file)
 
     def test_final_remix_grid_and_blackout(self):
         folder=PUBLIC/'final-remix'
         original=self.work/'final-remix-guide.wav'
         edit=guide.arrange('final-remix',original)
         receipt=json.loads((folder/'audio_provenance.json').read_text(encoding='utf8'))
-        studio=PUBLIC/'ch06/main.wav'
+        studio,_=guide.medley_source('ch06',preview=True)
         self.assertEqual(edit['sources']['ch06'],digest(studio))
         self.assertEqual(edit['edits'][2],dict(track='ch06',sourceFrame=4*BAR,startFrame=16*BAR,frames=8*BAR))
         # Exclude only the crash and reversed pickup at the edges of the eight-bar slice.
@@ -478,7 +520,7 @@ class AudioTest(unittest.TestCase):
         self.assertGreater(np.corrcoef(source.ravel(),actual.ravel())[0,1],.99999)
         if json.loads((studio.parent/'audio_provenance.json').read_text())['provider']=='synthetic':
             with self.assertRaisesRegex(ValueError,'live master mismatch'):
-                guide.final_source('ch06')
+                guide.medley_source('ch06')
         else:
             self.assertEqual(digest(original),receipt['guide_sha256'])
         self.assertAlmostEqual(analyze(original)['bpm'],150,delta=.1)
@@ -511,18 +553,22 @@ class AudioTest(unittest.TestCase):
 
     def test_qa_transition_uses_the_complete_studio_pcm(self):
         splice=json.loads((PUBLIC/'m1-transition/audio_provenance.json').read_text(encoding='utf8'))
-        self.assertEqual(splice['sources'],[digest(PUBLIC/t/'main.wav') for t in ('ch02','ch06')])
+        sources=[guide.medley_source(t)[0] for t in ('ch02','ch06')]
+        self.assertEqual(splice['sources'],[digest(path) for path in sources])
         self.assertEqual(splice['cut_frame'],4*BAR)
-        np.testing.assert_array_equal(decode(PUBLIC/'m1-transition/main.wav')[4*BAR:],decode(PUBLIC/'ch06/main.wav'))
+        np.testing.assert_array_equal(decode(PUBLIC/'m1-transition/main.wav')[4*BAR:],decode(sources[1]))
 
     def test_final_remix_live_receipt(self):
         receipt=json.loads((PUBLIC/'final-remix/audio_provenance.json').read_text(encoding='utf8'))
         self.assertEqual((receipt['provider'],receipt['model'],receipt['track']),('lyria4-medley','lyria-4','final-remix'))
         ids=['ch01','ch02','ch06','ch04','ch07','ch05','ch03','sebae','bongpang','ch10','ch11','signoff']
-        sources={t:PUBLIC/t/'main.wav' for t in ids}
+        sources={t:guide.medley_source(t,preview=True)[0] for t in ids}
+        for track in ('ch04','ch07','sebae','ch10'):
+            self.assertEqual(sources[track],REMIX_SOURCES_150/track/'main.wav')
+            self.assertEqual(digest(sources[track]) == digest(PUBLIC/track/'main.wav'), track != 'ch10', track)
         expected={t:digest(p) for t,p in sources.items()}
         # Until the paid run, the deployed FINAL still contains the previous live take.
-        if json.loads((PUBLIC/'ch06/audio_provenance.json').read_text())['provider']=='synthetic':
+        if json.loads((sources['ch06'].parent/'audio_provenance.json').read_text())['provider']=='synthetic':
             self.assertEqual(receipt['guide_sha256'],'70e85ae78e96b9165420c285991102175c810100e279293e1b7f3d17ab843590')
             expected['ch06']='e32af158644d6a073bc136356eb8a4bd02e622b87b8909131ceec3ab32bb5c92'
             self.assertEqual(digest(PUBLIC/'final-remix/main.wav'),
@@ -550,21 +596,28 @@ class AudioTest(unittest.TestCase):
         api.assert_not_called()
 
     def test_live_arrangements_and_loops(self):
-        for name,frames in [('ch01',1228800),('ch04',1843200),('ch07',1843200)]:
+        for name in ('ch01','ch04','ch07','sebae','ch10'):
             folder=PUBLIC/name
             meta=json.loads((folder/'manifest.json').read_text())
             receipt=json.loads((folder/'audio_provenance.json').read_text())
             self.assertEqual((meta['key'],meta['practiceBars']),('D Major',4))
-            self.assertEqual((receipt['provider'],receipt['model'],receipt['track']),('lyria4','lyria-4',name))
-            self.assertIn('D Major',receipt['prompt'])
-            self.assertIn('150 BPM',receipt['prompt'])
-            self.assertTrue(receipt['interaction_id'])
-            self.assertAlmostEqual(receipt['analysis']['bpm'],150,delta=3.75)
-            self.assertEqual(meta['files']['main.wav']['frames'],frames)
+            bpm=track_bpm(name)
+            if receipt['provider']=='guide':
+                self.assertIn(name,build.PILOTS)
+                self.assertFalse(receipt['approved'])
+                self.assertEqual(receipt['bpm'],bpm)
+                self.assertEqual(receipt['guide_sha256'],digest(build.AUDIO/'guides'/f'{name}-guide.wav'))
+            else:
+                self.assertEqual((receipt['provider'],receipt['model'],receipt['track']),('lyria4','lyria-4',name))
+                self.assertIn('D Major',receipt['prompt'])
+                self.assertIn(f'{bpm} BPM',receipt['prompt'])
+                self.assertTrue(receipt['interaction_id'])
+                self.assertAlmostEqual(receipt['analysis']['bpm'],bpm,delta=bpm*.025)
+            self.assertEqual(meta['files']['main.wav']['frames'],track_frames(name))
             loop=decode(folder/'practice.wav')
-            self.assertEqual(loop.shape,(307200,2))
+            self.assertEqual(loop.shape,(4*bar_frames(name),2))
             self.assertLess(abs(loop[0]-loop[-1]).max(),.001)
-            self.assertGreater(np.corrcoef(loop.ravel(),decode(folder/'main.wav')[:307200].ravel())[0,1],.98)
+            self.assertGreater(np.corrcoef(loop.ravel(),decode(folder/'main.wav')[:len(loop)].ravel())[0,1],.98)
 
     def test_studio_march_and_stop_hits(self):
         with patch.object(guide,'studio_bar',wraps=guide.studio_bar) as bars:
@@ -592,17 +645,17 @@ class AudioTest(unittest.TestCase):
         self.assertIn('No syncopated bass',lyria.DIRECTION['ch06'])
 
     def test_m2_guide_downbeats(self):
-        tracks=['ch01','ch04','ch07']
+        tracks=['ch01','ch04','ch07','sebae','ch10']
         guide.prepare(self.work,tracks)
         for track in tracks:
             sketch=self.work/(track+'-guide.wav')
-            analysis=analyze(sketch)
-            self.assertAlmostEqual(analysis['bpm'],150,delta=.1)
+            analysis=analyze(sketch,track_bpm(track))
+            self.assertAlmostEqual(analysis['bpm'],track_bpm(track),delta=.1)
             # In particular, the journal's strong eighth-note shaker must
             # never displace the downbeat onto the offbeat.
             self.assertLess(abs(analysis['onsetFrame']),RATE*.006,track)
-            self.assertEqual(decode(sketch).shape,(BARS[track]*BAR,2))
-        self.assertEqual(len(list(self.work.glob('*-guide.wav'))),3)
+            self.assertEqual(decode(sketch).shape,(track_frames(track),2))
+        self.assertEqual(len(list(self.work.glob('*-guide.wav'))),len(tracks))
 
     def test_all_banks_attack_and_separation(self):
         hashes=set()
@@ -750,14 +803,29 @@ class AudioTest(unittest.TestCase):
                 self.assertEqual(json.loads((live/track/'manifest.json').read_text())['files']['main.wav']['sha256'],sha)
 
     def test_lyria_all_tracks_round_trip(self):
+        self.lyria_round_trip()
+
+    def test_lyria_pilots_only(self):
+        self.assertEqual(build.PILOTS, {'ch10'})
+        self.lyria_round_trip(['ch10'])
+
+    def lyria_round_trip(self, selected=None):
         # Exercise the real client, receipt, aligner and two-pass publication.
         # Echo the exact submitted WAV instead of charging for a cloud call.
         guides=[]
+        tracks=[t for t in BARS if t!='final-remix' and (not selected or t in selected)]
         def respond(req,timeout):
             body=json.loads(req.data)
+            track=tracks[len(guides)]
+            prompt=body['input'][0]['text']
+            self.assertIn(f'strict {track_bpm(track)} BPM',prompt)
+            self.assertIn(f'{track_frames(track)/RATE:.1f} second',prompt)
+            if track=='ch10':
+                self.assertIn('bar 13 exactly (16.0 s)',prompt)
+                self.assertNotIn('19.2',prompt)
             data=body['input'][1]['data']
             with wave.open(io.BytesIO(base64.b64decode(data))) as w:
-                self.assertEqual(w.getnframes(),list(BARS.values())[len(guides)]*BAR)
+                self.assertEqual(w.getnframes(),track_frames(track))
                 self.assertEqual(w.getframerate(),RATE)
                 guides.append(w.readframes(w.getnframes()))
             return io.BytesIO(json.dumps({'id':'mock','steps':[{'type':'model_output','content':[
@@ -766,25 +834,36 @@ class AudioTest(unittest.TestCase):
               patch.object(lyria,'api_key',return_value='offline-test'),
               patch.object(lyria,'urlopen',side_effect=respond),
               patch.object(build,'AUDIO',self.work),patch.object(build,'PUBLIC',self.work/'export')):
-            build.build('lyria4',False,self.work)
-            self.assertEqual(len(guides),len(BARS)-1)
-            self.assertEqual(len({guide for guide in guides}),len(BARS)-1)
+            build.build('lyria4',False,self.work,selected)
+            self.assertEqual(len(guides),len(tracks))
+            self.assertEqual(len({guide for guide in guides}),len(tracks))
             self.assertFalse((build.PUBLIC/'final-remix').exists())
-            frame_bytes=4
-            self.assertEqual(len(guides[1]),24*BAR*frame_bytes)
-            self.assertEqual(guides[2][4*BAR*frame_bytes:],guides[1])
-            for track,bars in BARS.items():
-                if track=='final-remix':
-                    continue
+            if selected:
+                self.assertEqual({p.name for p in build.PUBLIC.iterdir()},set(selected))
+                self.assertEqual({p.name for p in (self.work/'raw_secrets').iterdir()},set(selected))
+                self.assertEqual({p.name for p in (self.work/'guides').iterdir()},
+                                 {f'{t}-guide.wav' for t in selected})
+            else:
+                frame_bytes=4
+                self.assertEqual(len(guides[1]),24*BAR*frame_bytes)
+                self.assertEqual(guides[2][4*BAR*frame_bytes:],guides[1])
+            for track in tracks:
                 path=build.PUBLIC/track/'main.wav'
                 meta=json.loads((path.parent/'audio_provenance.json').read_text())
                 self.assertEqual(meta['provider'],'lyria4')
-                self.assertEqual(len(decode(path)),bars*BAR)
-                self.assertAlmostEqual(analyze(path)['bpm'],150,delta=.2)
+                grid=json.loads((path.parent/'tempoMap.json').read_text())
+                self.assertEqual(grid['segments'],[dict(beat=0,bpm=track_bpm(track))])
+                manifest=json.loads((path.parent/'manifest.json').read_text())
+                for name,record in manifest['files'].items():
+                    self.assertEqual(record['sha256'],digest(path.parent/name))
+                    self.assertEqual(record['frames'],4*bar_frames(track) if name=='practice.wav' else track_frames(track))
+                self.assertEqual(len(decode(path)),track_frames(track))
+                self.assertAlmostEqual(analyze(path,track_bpm(track))['bpm'],track_bpm(track),delta=.2)
 
     def test_response_pockets(self):
         def presence(track,start,n):
-            x=decode(PUBLIC/track/'main.wav')[start*BEAT:(start+n)*BEAT].mean(axis=1)
+            step=beat_frames(track)
+            x=decode(PUBLIC/track/'main.wav')[start*step:(start+n)*step].mean(axis=1)
             hz=np.fft.rfftfreq(len(x),1/RATE)
             return np.linalg.norm(np.fft.rfft(x)[(hz>=1000)&(hz<=4000)])/len(x)
         self.assertLess(presence('ch02',36,3),presence('ch02',32,3)*.4)
@@ -807,6 +886,41 @@ class AudioTest(unittest.TestCase):
             self.assertFalse(receipt['approved'])
             self.assertAlmostEqual(analyze(dst/'main.wav')['bpm'],150,delta=.2)
             guide.check_pulse(dst/'main.wav')
+
+    def test_offbeat_percussion_does_not_replace_the_downbeat(self):
+        # Repeated bright eighths can dominate flux even though the low drum
+        # accents beat one. The first signal can also follow real silence.
+        # Reproduce the original 128 BPM pilot independently of the installed track.
+        bpm = 128
+        step = RATE*60//bpm
+        audio = np.zeros(32*step, np.float32)
+        t = np.arange(4800)/RATE
+        bass = np.sin(2*np.pi*80*t)*np.exp(-25*t)
+        tick = np.random.default_rng(5).normal(size=len(t))*np.exp(-80*t)
+        for i in range(32):
+            at = i*step
+            audio[at:at+len(t)] += (.48 if i%4 == 0 else .10)*bass
+            at += step//2
+            audio[at:at+len(t)] += .10*bass + .20*tick
+        for lead in (0, 11040):
+            signal = np.pad(audio, (lead, 0))
+            with patch('analyze.decode', return_value=signal[:, None]):
+                analysis = analyze('offbeat', bpm)
+            self.assertAlmostEqual(analysis['bpm'], bpm, delta=.1)
+            self.assertLess(abs(analysis['onsetFrame']-lead), RATE*.002)
+
+    def test_sebae_bar_accents_are_on_the_native_grid(self):
+        # Compare the published drum on beat one against the following eighth.
+        # A whole-track half-beat slip can have the right tempo and duration.
+        step = beat_frames('sebae')
+        pcm = decode(PUBLIC/'sebae/main.wav').mean(axis=1)
+        bars = np.arange(0, track_frames('sebae'), 4*step)
+        def energy(offset):
+            segment = pcm[(bars+offset)[:,None] + np.arange(RATE//10)]
+            return np.sum(abs(np.fft.rfft(segment))[:,4:17]**2, axis=1)
+        down, half = energy(0), energy(step//2)
+        self.assertGreater(down.mean(), half.mean())
+        self.assertGreater(np.count_nonzero(down > half), len(bars)//2)
 
     def test_moderate_drift_and_rejection(self):
         raw = self.work / 'drift.wav'

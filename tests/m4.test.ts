@@ -47,7 +47,7 @@ describe.each(solos)('%s tap lessons',id=>{
     expect(lintChart(chart)).toEqual([])
     expect(chart.tempo).toEqual([{beat:0,bpm:150}])
     expect(chart.length).toBe(96)
-    expect(new TempoMap(chart.tempo).beatToSample(chart.length,48000)).toBe(1843200)
+    expect(new TempoMap(chart.tempo).beatToSample(chart.length,48000)).toBe(96*48000*60/150)
     expect(chart.notes.every(n=>n.kind==='tap')).toBe(true)
     expect(steps.map(s=>s.chart.phrases[0].pattern)).toEqual(['A','B','C'])
     expect(lintOnboarding(steps,chart)).toEqual([])
@@ -126,7 +126,7 @@ it('saves the blue cheer for clean Eastern phrases and gives boarding priority o
 })
 
 function frame(chart:Chart,beat:number,reactions=new Reactions(chart)):Frame {
-  return {chart,beat,reactions,sec:beat*.4,combo:reactions.streak,beatsLeft:Infinity}
+  return {chart,beat,reactions,sec:beat*60/chart.tempo[0].bpm,combo:reactions.streak,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity}
 }
 it('covers all ranks and requires both correct train taps to leave the Eastern league',()=>{
   const chart=charts.ch03

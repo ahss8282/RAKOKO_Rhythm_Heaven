@@ -12,7 +12,7 @@ export class FinaleStage {
   draw(f:Frame) {
     const row=f.reactions.onBeat(closing.cover)
     if(f.beat>=closing.cover && row && row.grade!=='Miss') {
-      this.encore(f,Math.max(0,f.sec-Math.max(closing.cover*.4,row.at)))
+      this.encore(f,Math.max(0,f.sec-Math.max(closing.cover*f.beatSec,row.at)))
       return 'encore'
     }
     this.blackout(f,!!row && row.grade==='Miss')
@@ -33,7 +33,7 @@ export class FinaleStage {
   })
 
   private blackout(f:Frame,missed:boolean) {
-    const {c,atlas}=this, elapsed=(f.beat-closing.blackout)*.4
+    const {c,atlas}=this, elapsed=(f.beat-closing.blackout)*f.beatSec
     c.fillStyle='#000';c.fillRect(0,0,1280,720)
     if(elapsed<.19) {
       const y=1-smooth(elapsed/.091),x=1-smooth((elapsed-.084)/.106)

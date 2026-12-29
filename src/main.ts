@@ -70,7 +70,7 @@ function errorNotice(error:unknown) {
   const detail = error instanceof Error && error.message ? ` (${error.message})` : ''
   shell.notice('리소스를 불러오지 못했어요. 오디오와 이미지 파일을 확인해 주세요.' + detail)
 }
-async function start(track:Track, skip=false) {
+async function start(track:Track, skip:boolean|'retry'=false) {
   if (!supportsAudio()) return
   const token=++pending
   loading=true
@@ -97,7 +97,7 @@ async function start(track:Track, skip=false) {
       const score=judge.score()
       const result=save.record(track,score,judge.difficulty)
       shell.show('result',result.clear,score)
-      resultView(judge,result,()=>start(track,true),hub)
+      resultView(judge,result,()=>start(track,'retry'),hub)
     },skip,chapter=>shell.setChannel(chapter),()=>shell.hype(),()=>shell.fps60)
   } catch(error) {
     if(token!==pending) return suspendIdle()
@@ -108,7 +108,7 @@ async function start(track:Track, skip=false) {
 shell.onStart=track=>{
   if(!save.isOpen(track)) return
   shell.track=track
-  void start(track)
+  void start(track, shell.skipPractice)
 }
 $('brand').onclick=hub
 $('leave').onclick=hub

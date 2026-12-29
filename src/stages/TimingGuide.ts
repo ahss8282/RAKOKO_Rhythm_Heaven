@@ -3,8 +3,7 @@ import { ellipse, gold, mint, rect, spark, text, type Context } from './Drawing'
 import { quizKey } from './KeyGuides'
 import type { Frame } from './StageRenderer'
 
-// The frame beat already follows AudioClock's output timestamp. All practice
-// charts are 150 BPM, so two beats of travel take exactly 800 ms.
+// Travel follows the output clock in beats at the active chart tempo.
 const travel=2
 const number=['①','②','③','④','⑤','⑥','⑦','⑧']
 const dark='#121528', coral='#ff91a6'

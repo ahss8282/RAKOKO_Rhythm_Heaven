@@ -1,3 +1,5 @@
+import { trackTiming } from './track-timing.mjs'
+import { parts } from './hub-settings.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
@@ -10,6 +12,9 @@ const hardOnly=process.argv.includes('--hard-only')
 const out=resolve('test-results',hardOnly?'hard-only':process.argv.includes('--final-only')?'remix-only':'')
 await mkdir(out,{recursive:true})
 const core=['ch01','ch02','ch04','ch06','ch07']
+const soloTracks=parts.flat().filter(id=>!id.includes('remix'))
+const timings=Object.fromEntries(parts.flat().map(track=>[track,trackTiming(track)]))
+const studioMap=timings.ch06.map, shrineMap=timings.ch02.map
 const grid=JSON.parse(await readFile('src/stages/ch06_patterns.json','utf8'))
 const spell=JSON.parse(await readFile('src/stages/ch02_patterns.json','utf8'))
 const vitest=JSON.parse(execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--reporter=json'],{encoding:'utf8'}))
@@ -17,7 +22,7 @@ assert.ok(vitest.success)
 for(const gate of ['G1','G2','G3','G4','H1','H2','H3','H4','H5','H6','B1','B2','B3','B4','B5']) {
   assert.ok(vitest.testResults.some(t=>t.assertionResults.some(a=>a.fullName.includes(gate) && a.status==='passed')))
 }
-const server=await preview({preview:{host:'127.0.0.1',port:4179,strictPort:true,open:false}})
+const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}})
 const base=server.resolvedUrls.local[0]
 console.log('Isolated QA preview',base)
 const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || 'chrome'})
@@ -64,7 +69,7 @@ function checkChapterBank(sounds,chart,start) {
   const fills=sounds.filter(e=>e.name.startsWith('trn_'))
   const expected=chart.transitions??[]
   assert.deepEqual(fills.map(e=>e.name),expected.map(e=>e.sound))
-  fills.forEach((e,i)=>assert.ok(Math.abs(e.at-start-expected[i].beat*.4)<.001))
+  fills.forEach((e,i)=>assert.ok(Math.abs(e.at-start-timings[chart.track].map.beatToSec(expected[i].beat))<.001))
   for(const e of sounds) assert.ok(e.name===chart.track+'/main' || e.name.includes('_'+chart.track+'_') ||
     fills.includes(e),'Unexpected '+chart.track+' sound: '+e.name)
 }
@@ -89,7 +94,7 @@ const readLog=async name=>{
   calls.forEach((call,i)=>{
     const cue=log.chart.cues[i]
     assert.equal(call.name,cue.name)
-    worst=Math.max(worst,Math.abs(call.at-main.at-cue.beat*.4)*1000)
+    worst=Math.max(worst,Math.abs(call.at-main.at-cue.beat*60/log.chart.tempo[0].bpm)*1000)
   })
   assert.ok(worst<=5,name+' cue timing '+worst+' ms')
   cueErrorsMs[name]=+worst.toFixed(6)
@@ -202,7 +207,7 @@ const until=time=>page.waitForFunction(t=>{
 },time,{polling:4,timeout:17000})
 async function taps(at,beats) {
   for(const b of beats) {
-    await until(at+b*.4)
+    await until(at+shrineMap.beatToSec(b))
     await page.keyboard.press('a',{delay:18})
   }
 }
@@ -211,23 +216,23 @@ const studioBeats=grid.sections.flatMap(({pattern},i)=>gridTaps(pattern).map(b=>
 const jitter=[-60,37,-44,46,31,-65,39,-48,50,-34]
 async function human(at,beats,record=false) {
   for(const [i,b] of beats.entries()) {
-    await until(at+b*.4+jitter[i%jitter.length]/1000)
+    await until(at+studioMap.beatToSec(b)+jitter[i%jitter.length]/1000)
     if(i%4===2) await page.mouse.click(411,355)
     else await page.keyboard.press(i%2?'Space':'a',{delay:18})
     if(record && b===18) {
-      await until(at+b*.4+.162)
+      await until(at+studioMap.beatToSec(b)+.162)
       await capture('N-pose',{studio:'pose',steps:'0',scene:'studio'})
     }
     if(record && b===38) {
-      await until(at+b*.4+.145)
+      await until(at+studioMap.beatToSec(b)+.145)
       await capture('Double N-pose',{studio:'pose',pattern:'C',scene:'studio'})
     }
     if(record && b===73) {
-      await until(at+b*.4+.132)
+      await until(at+studioMap.beatToSec(b)+.132)
       await capture('Warudo',{scene:'curtain',steps:'2'})
     }
     if(record && b===94) {
-      await until(at+b*.4+.225)
+      await until(at+studioMap.beatToSec(b)+.225)
       await capture('finale',{studio:'result',reaction:'wave',steps:'4'})
     }
   }
@@ -245,7 +250,7 @@ async function shrineFull(at) {
     b+=p.length
   }
   await taps(at,beats.slice(0,6))
-  await until(at+11*.4+.141)
+  await until(at+shrineMap.beatToSec(11)+.141)
   await capture('폐기된 주문입니다',{scene:'spell',phase:'main',legion:'6'},3)
   await taps(at,beats.slice(6))
   const log=await readLog('ch02')
@@ -260,8 +265,10 @@ async function renderLoops(track) {
   // Only the sample-count comparison needs the local master.
   await page.route('**/audio/'+track+'/main.wav', route =>
     route.fulfill({path:'public/audio/'+track+'/main.wav'}), {times:1})
-  const maxDrift=await page.evaluate(async track=>{
-    const n=307200, rate=48000
+  const {rate,map,frames,loopFrames}=timings[track]
+  assert.equal(loopFrames,map.beatToSample(16,rate))
+  const exit=map.beatToSample(100*16,rate)/rate
+  const maxDrift=await page.evaluate(async ({track,n,rate,frames,exit})=>{
     const context=new OfflineAudioContext(2,100*n+4800,rate)
     async function source(name,at,loop) {
       const node=context.createBufferSource()
@@ -273,11 +280,11 @@ async function renderLoops(track) {
       return node
     }
     const practice=await source('practice',0,true)
-    practice.stop(640)
-    const main=await source('main',640,false)
+    practice.stop(exit)
+    const main=await source('main',exit,false)
     if(practice.buffer.length!==n) throw Error('Unexpected practice sample count')
     const mainWav=await context.decodeAudioData(await (await fetch('/audio/'+track+'/main.wav')).arrayBuffer())
-    if(mainWav.length!==main.buffer.length) throw Error('Main sample counts differ')
+    if(mainWav.length!==frames || main.buffer.length!==frames) throw Error('Main sample counts differ')
     const data=(await context.startRendering()).getChannelData(0)
     let drift=0
     for(let i=0;i<=100;i++){
@@ -291,7 +298,7 @@ async function renderLoops(track) {
       drift=Math.max(drift,Math.abs(first-actual)*1000/rate)
     }
     return drift
-  },track)
+  },{track,n:loopFrames,rate,frames,exit})
   console.log(track,'100 native loops, maximum drift (ms)',maxDrift)
   assert.equal(maxDrift,0)
   return maxDrift
@@ -303,25 +310,72 @@ const waitPhase=(step,phase)=>page.waitForFunction(([s,p])=>{
   const {step,phase}=document.querySelector('#game').dataset
   return step===String(s) && phase===p
 },[step,phase],{timeout:11000})
-function checkCount(sounds,main) {
+function checkCount(sounds,main,track='final-remix') {
+  const {map}=timings[track]
   const count=sounds.filter(s=>s.name.startsWith('ui_count_'))
   assert.deepEqual(count.map(c=>c.name),['ui_count_tick','ui_count_tick','ui_count_tick','ui_count_go'])
-  count.forEach((c,i)=>assert.ok(Math.abs(main-c.at-(4-i)*.4)<.0001))
+  count.forEach((c,i)=>assert.ok(Math.abs(main-c.at-map.beatToSec(4-i))<.0001))
   assert.ok(!sounds.some(s=>s.at>=count[0].at && s.at<main-.001 && /^(cue_|hit_|anchor_)/.test(s.name) && !(s.stopAt<=s.at)))
 }
+async function checkAutoSkip() {
+  await setSwitch(page,'skipPractice',true)
+  await page.reload()
+  assert.equal(await page.isChecked('#skipPractice'),true)
+  for(const track of ['ch01','ch10']) {
+    if(track==='ch10') await click('[data-part="3"]')
+    await clearEvents()
+    await click('[data-track="'+track+'"]')
+    await waitPhase(0,'count')
+    assert.equal(await page.isVisible('#skip'),false)
+    assert.equal(await page.isVisible('#demoHold'),false)
+    await waitPhase(0,'main')
+    const sounds=await events()
+    assert.ok(!sounds.some(e=>e.name.endsWith('/practice')))
+    checkCount(sounds,sounds.find(e=>e.name===track+'/main').at,track)
+    await click('#leave')
+  }
+  await setSwitch(page,'skipPractice',false)
+  await click('[data-track="ch10"]')
+  await waitPhase(1,'listen')
+  assert.ok(await page.isVisible('#skip'))
+  assert.ok((await events()).some(e=>e.name==='ch10/practice'))
+  await click('#leave')
+  await page.reload()
+  assert.equal(await page.isChecked('#skipPractice'),false)
+  console.log('Auto-skip persisted ON, four-count to main at 150/180 BPM, OFF restored practice')
+}
+
+function checkLaunches(sounds,track,origin,beats) {
+  const {map,rate}=timings[track]
+  const launches=sounds.filter(e=>e.name==='hit_ch10_launch')
+  const voices=sounds.filter(e=>e.name==='react_ch10_giteuk')
+  assert.equal(launches.length,beats.length)
+  assert.equal(voices.length,beats.length)
+  for(const [i,beat] of beats.entries()) {
+    const hit=launches[i], voice=voices[i]
+    const end=Math.min(hit.at+hit.length,hit.stopAt??Infinity)
+    assert.ok(hit.at<voice.at && end<=voice.at+1/rate)
+    assert.equal(Math.round((voice.at-origin)*rate),map.beatToSample(beat,rate))
+    const gap=origin+map.beatToSec(beat+4)-voice.at-voice.length
+    assert.ok(gap>.8)
+    console.log(track,'voice beat',beat,'0 frames error, no overlap, clearance (ms)',(gap*1000).toFixed(3),
+      'from chart beat (ms)',(map.beatToSec(1)*1000).toFixed(3),'from live hit (ms)',((voice.at-hit.at)*1000).toFixed(3))
+  }
+}
+
 async function lastTrial(name) {
   return (await events()).filter(s=>s.name===name).at(-1).at
 }
-async function skipTest(track,length,key) {
+async function skipTest(track,key) {
   await clearEvents()
   await click('[data-track="'+track+'"]')
   await waitPhase(1,'listen')
   await checkBroadcast(track)
-  const at=await origin(6.4)
+  const at=await origin(timings[track].loop)
   await until(at+.12)
   await page.keyboard.down('a')
   await page.keyboard.press(key)
-  const main=await origin(length)
+  const main=await origin(timings[track].duration)
   await waitPhase(0,'main')
   await page.keyboard.up('a')
   await until(main+.62)
@@ -337,12 +391,14 @@ async function skipTest(track,length,key) {
 const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rakoko_rhythm_save_v1')))
 async function runChapter(track) {
   const spec=JSON.parse(await readFile('src/stages/'+track+'_patterns.json','utf8'))
+  const {map,rate,loop:loopSec}=timings[track]
+  assert.equal(map.beatToSec(1),60/spec.bpm)
   const two=track==='ch07'||track==='ch04'
   await clearEvents()
   await click('[data-track="'+track+'"]')
   await waitPhase(1,'listen')
   await checkBroadcast(track)
-  const loop=await origin(6.4)
+  const loop=await origin(loopSec)
   assert.equal(await page.evaluate(()=>window.device.state),'running')
   assert.ok((await events()).some(e=>e.file===track+'/practice.wav'))
   const bounds=await page.locator('#game').boundingBox()
@@ -352,27 +408,27 @@ async function runChapter(track) {
     for(const [idx,b] of hits.entries()) {
       const left=notes.left?.includes(b)
       const keys=two?left?['a','z','ArrowLeft']:['j','d','k','l','ArrowRight']:['Space','a','j','z']
-      await until(at+.4*b+(practice?jitter[idx]/1000:0))
+      await until(at+map.beatToSec(b)+(practice?jitter[idx]/1000:0))
       if(idx%4===2 || idx%4===3)
         await page.mouse.click(bounds.x+bounds.width*(left?.25:.75),bounds.y+bounds.height*.53)
-      else await page.keyboard.press(keys[(idx+Math.round((at-loop)/6.4))%keys.length])
+      else await page.keyboard.press(keys[(idx+Math.round((at-loop)/loopSec))%keys.length])
       if(practice) continue
       if(track==='ch01' && !cycle && idx===0) {
-        await until(at+b*.4+.061)
+        await until(at+map.beatToSec(b)+.061)
         await capture('Debut stand',{scene:'booth',phase:'main',reaction:'Perfect'})
       } else if(track==='ch04' && ((!cycle && b===2) || (cycle===5 && b===14))) {
-        await until(at+b*.4+.219)
+        await until(at+map.beatToSec(b)+.219)
         await capture(cycle?'성인키몽! + 익명 보호!':'미자키몽!',{
           scene:'fieldnote',phase:'main',lane:cycle?'right':'left',reaction:'Perfect'
         },cycle?2:1)
       } else if(track==='ch04' && cycle===4 && b===7) {
-        await until(at+b*.4+.19)
+        await until(at+map.beatToSec(b)+.19)
         await capture('익명 보호!',{scene:'fieldnote',reaction:'Perfect'})
       } else if(track==='ch07' && !cycle && b===14) {
-        await until(at+b*.4+.12)
+        await until(at+map.beatToSec(b)+.12)
         await capture('터렛 두 개 남았어요!',{scene:'turret',phase:'main',reaction:'Perfect'},4)
       } else if(track==='ch07' && (cycle===2 && b===6 || cycle===5 && b===15)) {
-        await until(at+b*.4+(cycle===2?.143:.19))
+        await until(at+map.beatToSec(b)+(cycle===2?.143:.19))
         await capture(cycle===2?'Base defense':'Hero mine',{scene:'turret',phase:'main',reaction:'Perfect'})
       }
     }
@@ -380,28 +436,28 @@ async function runChapter(track) {
   const lessons=Object.keys(spec.patterns)
   for(const [i,id] of lessons.entries()) {
     await waitPhase(i+1,'listen')
-    const at=loop+i*12.8
+    const at=loop+i*2*loopSec
     if(two && !i) {
       await page.keyboard.down('h')
       await waitPhase(1,'assist')
-      await until(at+.4*2+.109)
+      await until(at+map.beatToSec(2)+.109)
       await capture(track+' left demo',{scene:track==='ch04'?'fieldnote':'turret',phase:'assist',lane:'left',reaction:'Perfect'})
-      await until(at+.4*6+.105)
+      await until(at+map.beatToSec(6)+.105)
       assert.equal((await data()).lane,'right')
       await page.keyboard.up('h')
     }
     await waitPhase(i+1,'try')
     assert.equal((await data()).required,'1')
-    await play(at+6.4,id,true)
+    await play(at+loopSec,id,true)
   }
   const duration=spec.sections.length*spec.length*60/spec.bpm
   const main=await origin(duration)
-  checkCount(await events(),main)
-  assert.equal(Math.round((main-loop)*48000),(lessons.length*32+8)*19200)
+  checkCount(await events(),main,track)
+  assert.equal(Math.round((main-loop)*rate),map.beatToSample(lessons.length*32+8,rate))
   assert.ok(!(await events()).some(s=>s.name==='ui_practice_retry'))
   await waitPhase(0,'main')
   for(const [i,id] of spec.sections.entries()) {
-    const at=main+i*6.4
+    const at=main+i*loopSec
     await play(at,id,false,i)
   }
   const log=await readLog(track)
@@ -437,7 +493,7 @@ async function runChapter(track) {
     await clearEvents()
     await click('[data-track="ch04"]')
     await waitPhase(1,'listen')
-    await until(await origin(6.4)+.718)
+    await until(await origin(loopSec)+.718)
     await capture('Field note after reload',{scene:'fieldnote',phase:'listen'})
     assert.ok(await page.evaluate(()=>![...window.copy].some(s=>String(s).includes('양지 가면'))))
     await click('#leave')
@@ -460,6 +516,7 @@ try {
   await checkBroadcast('hub')
   const {hubChecks,runSet}=await import('./smoke-m35.mjs')
   await hubChecks(page,out,click)
+  await checkAutoSkip()
   assert.deepEqual([...consoleErrors,...pageErrors,...httpErrors],[])
   const room=await page.evaluate(async ()=>{
     const response=await fetch('/assets/bg_ch06_mocap.jpg')
@@ -482,12 +539,12 @@ try {
   } else if(process.argv.includes('--m35-only')) {
     await page.setViewportSize({width:1824,height:1005})
     await setSwitch(page,'unlockAll',true)
-    const at=await skipTest('ch07',38.4,'Enter')
+    const at=await skipTest('ch07','Enter')
     for(const beat of [2,6,10,14]) {
-      await until(at+beat*.4)
+      await until(at+timings.ch07.map.beatToSec(beat))
       await page.keyboard.press(beat%8===2?'a':'d')
     }
-    await until(at+5.72)
+    await until(at+timings.ch07.map.beatToSec(14)+.12)
     assert.equal((await data()).reaction,'Perfect')
     await page.screenshot({path:resolve(out,'m35-panel-3.png')})
     await click('#leave')
@@ -604,7 +661,7 @@ try {
   await clearEvents()
   await click('[data-track="ch02"]')
   await scene('practice')
-  const practice=await origin(6.4)
+  const practice=await origin(timings.ch02.loop)
   const chat=await quiet()
   await checkBroadcast('ch02')
   assert.equal((await data()).rail,'false')
@@ -627,8 +684,8 @@ try {
   const drift=Math.max(...demoHits.map((s,i)=>Math.abs(s.at-shy-[.8,1.4][i])))*1000
   assert.ok(drift<=5)
   await taps((await events()).filter(s=>s.name==='cue_ch02_shy').at(-2).at,[2,3.5,6,7.5])
-  const main=await origin(51.2)
-  checkCount(await events(),main)
+  const main=await origin(timings.ch02.duration)
+  checkCount(await events(),main,'ch02')
   assert.ok((await events()).every(s=>!s.name.endsWith('_miss')))
   await waitPhase(0,'main')
   assert.equal((await data()).rail,'false')
@@ -639,9 +696,9 @@ try {
   assert.ok(Math.abs(quietCount-5-(main-practice)/3.2)<=1)
   console.log('CH.02 graduation, demo drift (ms)',drift,'practice span',main-practice)
   await taps(main,[1.5,2,3,6,7,10,11,14,15,18,19])
-  await until(main+20.25*.4)
+  await until(main+shrineMap.beatToSec(20.25))
   await capture('choir',{scene:'spell',legion:'10'})
-  await until(main+22*.4+.158)
+  await until(main+shrineMap.beatToSec(22)+.158)
   await page.keyboard.press('a')
   await wait(250)
   await capture('glare',{scene:'spell',reaction:'splat',legion:'7'})
@@ -657,31 +714,31 @@ try {
   await click('[data-track="ch06"]')
   await waitPhase(1,'listen')
   await checkBroadcast('ch06')
-  const rehearsal=await origin(6.4)
+  const rehearsal=await origin(timings.ch06.loop)
   assert.equal((await data()).required,'1')
   assert.equal(await page.innerText('#hint'),grid.patterns.A.hint)
-  await until(rehearsal+6.1*.4)
+  await until(rehearsal+studioMap.beatToSec(6.1))
   await capture('Step 1',{step:'1',phase:'listen',studio:'walk',steps:'0'})
   await waitPhase(1,'try')
-  await human(rehearsal+6.4,gridTaps('A'))
+  await human(rehearsal+studioMap.beatToSec(16),gridTaps('A'))
   await waitPhase(2,'listen')
   assert.equal(await page.innerText('#hint'),grid.patterns.B.hint)
   await waitPhase(2,'try')
-  await human(rehearsal+19.2,gridTaps('B'))
+  await human(rehearsal+studioMap.beatToSec(48),gridTaps('B'))
   await waitPhase(3,'listen')
   assert.equal(await page.innerText('#hint'),grid.patterns.C.hint)
   await waitPhase(3,'try')
-  await human(rehearsal+32,gridTaps('C'))
-  const studio=await origin(38.4)
+  await human(rehearsal+studioMap.beatToSec(80),gridTaps('C'))
+  const studio=await origin(timings.ch06.duration)
   const trials=await events()
-  checkCount(trials,studio)
+  checkCount(trials,studio,'ch06')
   assert.ok(trials.every(s=>!s.name.endsWith('_miss') && s.name!=='ui_practice_retry'))
-  assert.equal(Math.round((studio-rehearsal)*48000),104*19200)
+  assert.equal(Math.round((studio-rehearsal)*48000),studioMap.beatToSample(104))
   const loop=trials.find(s=>s.name==='ch06/practice')
-  assert.equal(Math.round((loop.stopAt-loop.at)*48000),6*307200)
+  assert.equal(Math.round((loop.stopAt-loop.at)*48000),studioMap.beatToSample(96))
   const dings=trials.filter(s=>s.name==='cue_ch06_ding_1' && s.at<studio)
   assert.deepEqual(dings.map(e=>Math.round((e.at-rehearsal)*48000)),
-    ['A','A','B','B','C','C'].flatMap((id,i)=>grid.patterns[id].calls.cue_ch06_ding_1.map(b=>i*307200+b*19200)))
+    ['A','A','B','B','C','C'].flatMap((id,i)=>grid.patterns[id].calls.cue_ch06_ding_1.map(b=>studioMap.beatToSample(i*16+b))))
   console.log('CH.03 jitter practice A → B → C → main, PCM downbeats verified')
   await waitPhase(0,'main')
   await taps(studio,[.5])
@@ -701,11 +758,11 @@ try {
   assert.equal(calls.length,log.chart.cues.length)
   calls.forEach((e,i)=>{
     assert.equal(e.name,log.chart.cues[i].name)
-    assert.ok(Math.abs(e.at-studio-log.chart.cues[i].beat*.4)<.001)
+    assert.ok(Math.abs(e.at-studio-studioMap.beatToSec(log.chart.cues[i].beat))<.001)
   })
   await clearEvents()
   await click('#retry')
-  const failed=await origin(38.4)
+  const failed=await origin(timings.ch06.duration)
   await scene('studio')
   await checkBroadcast('ch06')
   await click('#settings')
@@ -715,7 +772,7 @@ try {
   await click('#assistRail')
   await click('#settings')
   assert.equal((await data()).rail,'false')
-  await until(failed+14.8*.4)
+  await until(failed+studioMap.beatToSec(14.8))
   const lost=await data()
   assert.equal(lost.reaction,'tracking-lost')
   assert.ok(await page.evaluate(()=>window.copy.has('발 꼬였다 ㅋㅋ')))
@@ -783,12 +840,12 @@ try {
   await click('#return')
   await checkBroadcast('hub')
 
-  await skipTest('ch06',38.4,'Tab')
+  await skipTest('ch06','Tab')
   await page.keyboard.press('Escape')
   // Keep the full 1280 x 720 canvas at native resolution alongside live chat.
   await page.setViewportSize({width:1824,height:1005})
   await setSwitch(page,'chaos',true)
-  const retry=await skipTest('ch02',51.2,'Enter')
+  const retry=await skipTest('ch02','Enter')
   await shrineFull(retry)
   await page.goto(base)
   await page.evaluate(()=>document.fonts.ready)
@@ -816,15 +873,16 @@ try {
   await wait(350)
   await page.screenshot({path:resolve(out,'m27-hub.png')})
   for(const track of ['ch04','ch07']) {
-    const wrongAt=await skipTest(track,38.4,'Enter')
-    await until(wrongAt+.8)
+    const {map}=timings[track]
+    const wrongAt=await skipTest(track,'Enter')
+    await until(wrongAt+map.beatToSec(2))
     await page.keyboard.press('j')
     await page.waitForSelector('[data-reaction="wrong-lane"][data-lane="right"]',{timeout:1000})
     assert.ok((await events()).some(s=>s.name==='hit_'+track+'_wrong'))
     await page.keyboard.press('Space')
     await page.waitForSelector('#game[data-space=true]',{timeout:1000})
     assert.ok(await page.evaluate(()=>window.copy.has('2버튼 스테이지! A / ← 또는 D / J / →')))
-    await until(wrongAt+2.4)
+    await until(wrongAt+map.beatToSec(6))
     await page.keyboard.press('ArrowRight')
     await page.waitForSelector('#game[data-reaction="Perfect"]',{timeout:1000})
     assert.equal((await data()).space,'false')
@@ -833,7 +891,7 @@ try {
     const bounds=await page.locator('#game').boundingBox()
     const points=[1,2].map(id=>({id,x:bounds.x+bounds.width*(id===1?.23:.78),y:bounds.y+bounds.height*.5}))
     for(const id of [1,2]) {
-      await until(wrongAt+(id===1?4:5.6))
+      await until(wrongAt+map.beatToSec(id===1?10:14))
       await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points.slice(0,id)})
       await page.waitForSelector('#game[data-reaction="Perfect"][data-lane="'+(id===1?'left':'right')+'"]',{timeout:700})
       assert.equal((await data()).phase,'main')
@@ -846,8 +904,8 @@ try {
   assert.deepEqual(await saved(),save)
   assert.equal(captures.filter(Boolean).length,4)
   // A failed broadcast resets days, preserving earned ranks.
-  const ng=await skipTest('ch01',25.6,'Enter')
-  await until(ng+35*.4)
+  const ng=await skipTest('ch01','Enter')
+  await until(ng+timings.ch01.map.beatToSec(35))
   await page.keyboard.press('z')
   await page.waitForFunction(()=>window.copy.has('아직 나오시면 안 됩니다!!'),null,{timeout:1300})
   await page.waitForSelector('#return',{timeout:13500})
@@ -862,7 +920,7 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.setViewportSize({width:1280,height:720})
   const loopDrift={}
-  for(const track of core) loopDrift[track]=await renderLoops(track)
+  for(const track of soloTracks) loopDrift[track]=await renderLoops(track)
   await runSet({page,out,click,clearEvents,events,until,origin,checkCount,readLog})
   const {playPart2}=await import('./smoke-m4.mjs')
   await playPart2(page)
@@ -871,8 +929,11 @@ try {
   await checkPart(page,3,false)
   const {playPart3}=await import('./smoke-m5.mjs')
   await playPart3(page)
+  const part3=await events()
+  checkLaunches(part3,'ch10',part3.find(e=>e.name==='ch10/main').at,[60,76,92])
   await checkPart(page,3,true)
   const final=await remix()
+  checkLaunches(await events(),'final-remix',final.starts[0].time,[316])
   assert.ok(final.allClear)
   assert.equal(Object.values((await saved()).stages).filter(s=>s.cleared).length,15)
   assert.equal(await page.isChecked('#unlockAll'),false)
@@ -893,6 +954,7 @@ try {
   await page.evaluate(()=>document.fonts.ready)
   assert.deepEqual([...consoleErrors,...pageErrors,...httpErrors],[])
   const report={checks,save:await saved(),sheet:final.sheet,final,cueErrorsMs,full:true,consoleErrors,pageErrors,httpErrors,loopDrift,drift,bank}
+  console.log("15/15 PASS", {loopDrift})
   console.log(checks,{consoleErrors,pageErrors,httpErrors})
   await writeFile(resolve(out,'smoke.json'),JSON.stringify(report,null,2))
   }

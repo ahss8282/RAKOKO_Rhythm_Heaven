@@ -45,9 +45,10 @@ it('offers 15 tracks with alternating buttons and separate FINAL guest codes',()
 describe.each(thirdSet)('%s 16-beat drills',id=>{
   const main=charts[id],steps=practiceSteps[id]
   it('teaches all three exact grids with no call on a tap or rest',()=>{
-    expect(main.tempo).toEqual([{beat:0,bpm:150}])
+    const bpm=id==='ch10'?180:150
+    expect(main.tempo).toEqual([{beat:0,bpm}])
     expect(main.length).toBe(96)
-    expect(new TempoMap(main.tempo).beatToSample(main.length,48000)).toBe(1843200)
+    expect(new TempoMap(main.tempo).beatToSample(main.length,48000)).toBe(96*48000*60/bpm)
     expect(main.phrases).toHaveLength(6)
     expect(lintOnboarding(steps,main)).toEqual([])
     expect(lintOnboarding(steps.slice(0,2),main)).toContain('Missing practice: C')
@@ -152,11 +153,12 @@ it('packs the BOX STATION trays one item at a time and closes only complete orde
   expect(JSON.stringify(lines)).not.toMatch(/스캐너|스캔|천만 원|로켓배송|상차/)
 })
 
-it('keeps the quiz clean and defers the ironic cheer until a completed launcher combo',()=>{
+it('reserves the CH.10 voice for completed launcher phrases only',()=>{
   const {feedback}=replay(charts.ch10)
   expect(charts.ch10.phrases.map(p=>p.pattern)).toEqual(['A','A','B','C','C','C'])
   expect(feedback.filter(e=>e.beat<48).every(e=>e.sound.startsWith('hit_ch10_buzz_')&&!e.clear)).toBe(true)
-  expect(feedback.filter(e=>e.clear==='react_ch10_giteuk').map(e=>e.beat)).toEqual([59,75,91])
+  expect(feedback.filter(e=>e.sound==='hit_ch10_launch').map(e=>e.beat)).toEqual([59,75,91])
+  expect(feedback.filter(e=>e.clear).map(e=>e.beat)).toEqual([59,75,91])
   expect(replay(charts.ch10,50).feedback.filter(e=>e.clear).map(e=>e.beat)).toEqual([75,91])
   expect(JSON.stringify(new ChannelChat('ch10').lines)).not.toMatch(/오답|메모장|딴겜|가짜/)
   expect(new ChannelChat('launcher').lines.play.join(' ')).toContain('가짜 멧챠카멜레온')
@@ -179,7 +181,8 @@ it('pairs setup/open cues with A→D, D→A, A→D hits in every launcher cycle'
       expect(feedback.filter(within).map(e=>e.sound)).toEqual([
         'hit_ch10_install','hit_ch10_confirm','hit_ch10_confirm','hit_ch10_install','hit_ch10_install','hit_ch10_launch'
       ])
-      expect(feedback.filter(within).filter(e=>e.clear).map(e=>e.beat)).toEqual([base+11])
+      expect(feedback.filter(e=>within(e)&&e.clear).map(e=>[e.beat,e.clear,e.clearDelay]))
+        .toEqual([[base+11,'react_ch10_giteuk',60/chart.tempo[0].bpm]])
       expect(replay(chart,base+6).feedback.find(e=>e.beat===base+11)?.clear).toBeUndefined()
     }
   }

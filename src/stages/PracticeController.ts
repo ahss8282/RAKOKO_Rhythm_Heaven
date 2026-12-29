@@ -36,8 +36,7 @@ export function demonstration(chart:Chart) {
     if(kind==='rest') return []
     const sec=map.beatToSec(beat)
     const row:Verdict={index,kind,sec,grade:'Perfect',deltaMs:0,lane}
-    const {sound,clear}=reactions.respond(row,sec)
-    return [{row,sound,clear}]
+    return [{row,...reactions.respond(row,sec)}]
   })
 }
 

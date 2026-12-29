@@ -42,12 +42,14 @@ try {
   await setSwitch(page,'unlockAll',true)
   await page.click('[data-part="3"]')
   await page.evaluate(()=>document.fonts.ready)
+  let beatSec
   const until=beat=>page.waitForFunction(b=>{
     const {contextTime,performanceTime}=window.device.getOutputTimestamp()
-    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.originTime+b*.4-.012
-  },beat,{polling:4,timeout:20000})
+    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.originTime+b-.012
+  },beat*beatSec,{polling:4,timeout:20000})
   const game=page.locator('#game')
   async function select(id) {
+    beatSec=60/charts[id].tempo[0].bpm
     await page.evaluate(()=>{window.playing=false;window.drawn.clear()})
     await page.click('[data-track="'+id+'"]')
     await page.mouse.move(0,0)

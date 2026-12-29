@@ -18,9 +18,9 @@ function shot(chart:Chart,beat:number,fail:number[]=[]):Frame {
   chart.notes.forEach(({kind,beat:at,lane},index)=>{
     const miss=fail.includes(at)
     if(beat<at || (kind==='rest' && !miss)) return
-    reactions.respond({index,kind,sec:at*.4,grade:miss?'Miss':'Perfect',deltaMs:0,lane},at*.4)
+    reactions.respond({index,kind,sec:at*60/chart.tempo[0].bpm,grade:miss?'Miss':'Perfect',deltaMs:0,lane},at*60/chart.tempo[0].bpm)
   })
-  return {chart,beat,sec:beat*.4,combo:reactions.streak,beatsLeft:Infinity,reactions}
+  return {chart,beat,sec:beat*60/chart.tempo[0].bpm,combo:reactions.streak,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity,reactions}
 }
 
 it('uses complete stage-specific cels and retires the talisman cover',()=>{
@@ -116,7 +116,7 @@ it('keeps the call, animal, rank and train destination together in every cut',()
 
 it('grounds every bow, keeps fast sequences kneeling, and reaches 120 recipients',()=>{
   const pose=(beat:number,miss:number[]=[])=>bowPose(shot(charts.sebae,beat,miss),phraseAt(charts.sebae,beat))
-  expect([0,.8,1.5,1.9,2.25,2.7,3.5].map(b=>pose(b)))
+  expect([0,.8,1.5,1.9,2.25,2+.28*charts.sebae.tempo[0].bpm/60,3.5].map(b=>pose(b)))
     .toEqual(['stand','hands_together','kneel_down','kneel_ready','deep_bow','rise_kneel','stand'])
   for(const note of charts.sebae.notes.filter(n=>n.beat>=32)) {
     expect(pose(note.beat+.2)).toBe('deep_bow')

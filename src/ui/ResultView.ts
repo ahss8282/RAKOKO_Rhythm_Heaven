@@ -1,6 +1,6 @@
 import { channelCode, hubTracks, isRemix } from '../engine/ChartLinter'
 import type { RunResult } from '../engine/SaveStore'
-import { scoring, type Judgement } from '../engine/Judgement'
+import { gradeThresholds, scoring, type Judgement } from '../engine/Judgement'
 import { $, icons } from './icons'
 import { publicUrl } from '../publicUrl'
 
@@ -17,6 +17,18 @@ export function resultView(judge:Judgement, {rank,clear,days}:RunResult, retry:(
   const track=judge.chart.track, qa=track==='m1-transition'
   const channel=qa?'전환 특집　CH.02 → CH.03':(isRemix(track)?'':channelCode(track)+'　')+hubTracks[track]
   const level=scoring[judge.difficulty]
+  const {B,A,S}=gradeThresholds(judge.difficulty)
+  const total=s.perfect+s.good+s.miss
+  const loss=(count:number,weight=0)=>(total?100*(1-weight)*count/total:0).toFixed(2)
+  let early=0,late=0
+  for(const {grade,deltaMs} of judge.results) {
+    if(grade!=='Good' || deltaMs===null) continue
+    if(deltaMs<0) early++
+    if(deltaMs>0) late++
+  }
+  const next=rank==='C'?B:rank==='B'?A:S
+  const goal=rank==='C'?'통과':rank==='B'?'A':'S'
+  const callout=rank==='S'?'최고 등급 달성!':goal+'까지 +'+(next-s.accuracy).toFixed(2)+'%p'
   const status=qa?'전환 테스트 · 기록 제외':clear?'무사고 '+days+'일 차':'무사고 0일 차 초기화'
   $('result').innerHTML=`
     <article class="report">
@@ -29,10 +41,23 @@ export function resultView(judge:Judgement, {rank,clear,days}:RunResult, retry:(
         <div class="stamp">${rank}</div>
       </div>
       <div class="stats">
-        <div><span>Perfect</span><strong>${s.perfect}</strong></div>
-        <div><span>Good</span><strong>${s.good}</strong></div>
-        <div><span>Miss</span><strong>${s.miss}</strong></div>
+        <div><span>Perfect ×100%</span><strong>${s.perfect}</strong></div>
+        <div><span>Good ×${level.good*100}%</span><strong>${s.good}</strong></div>
+        <div><span>Miss ×0%</span><strong>${s.miss}</strong></div>
         <div><span>최대 콤보</span><strong>${s.best}</strong></div>
+      </div>
+      <div class="score-impact">
+        ${s.good?`<span>Good ${s.good}회 −${loss(s.good,level.good)}%p <span>(빠름 ${early} · 늦음 ${late})</span></span>`:''}
+        ${s.miss?`<span>Miss ${s.miss}회 −${loss(s.miss)}%p</span>`:''}
+        ${s.perfect && !s.good && !s.miss?'<span>ALL PERFECT</span>':''}
+        <strong>${callout}</strong>
+      </div>
+      <div class="rank-gauge" style="--b:${B}%;--a:${A}%;--s:${S}%;--score:${s.accuracy}%">
+        <div class="gauge-track" role="meter" aria-label="정확도" aria-valuenow="${s.accuracy}" aria-valuemin="0" aria-valuemax="100">
+          <i style="left:var(--b)"></i><i style="left:var(--a)"></i><i style="left:var(--s)"></i>
+          <b class="score-marker"></b>
+        </div>
+        <div class="gauge-labels"><span>B ${B}%</span><span>A ${A}%</span><span>S ${S}%</span></div>
       </div>
       <div class="stamp-label"><i data-lucide="shield-check"></i> ${status}</div>
     </article>

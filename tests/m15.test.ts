@@ -44,13 +44,14 @@ function bot(chart:Chart,delta:number|null) {
   } as unknown as AudioClock
   const session=new Session(chart.track,'normal',clock,renderer,noop,j=>{judge=j},true,
     chapter=>changes.push({chapter,time}))
+  const map=new TempoMap(chart.tempo)
   const events=delta===null?[]:chart.notes.flatMap(n=>{
-    const sec=n.beat*.4+delta
+    const sec=map.beatToSec(n.beat)+delta
     return n.kind==='rest'?[]:[{sec,down:true,lane:n.lane},{sec:sec+.025,down:false,lane:n.lane}]
   })
   let cue=0
   // Sample before the deadline, during jumps, and after every timeout.
-  for(let i=0;i<=Math.ceil(chart.length*.4*30)+(chart.track==='ch07'?60:1);i++) {
+  for(let i=0;i<=Math.ceil(map.beatToSec(chart.length)*30)+(chart.track==='ch07'?60:1);i++) {
     const sec=i/30
     while(events[0]?.sec<=sec) {
       const e=events.shift()!
@@ -58,7 +59,7 @@ function bot(chart:Chart,delta:number|null) {
       session.input(new Event('key'),e.down,e.lane)
     }
     time=sec
-    while(chart.cues[cue]?.beat*.4<=sec) {
+    while(chart.cues[cue] && map.beatToSec(chart.cues[cue].beat)<=sec) {
       const c=chart.cues[cue++]
       sounds.push(c.name)
     }
@@ -136,16 +137,18 @@ describe.each([ch02,ch06])('G2 $track',chart=>{
 })
 
 describe.each(['ch04','ch07'] as const)('M2.5 %s',track=>{
+  const map=new TempoMap(charts[track].tempo)
+  const loop=map.beatToSec(16), left=loop+map.beatToSec(2), right=loop+map.beatToSec(6)
   it.each([0,.012,.020])('B1 rejects both orders of opposite edges at %s s with one wrong sound',gap=>{
     for(const first of ['left','right'] as const) {
       const {session,run,frame,calls}=rehearsal(track)
       const event=new Event('keydown')
-      run(7.2);session.input(event,true,first)
-      run(7.2+gap);session.input(event,true,first==='left'?'right':'left')
-      run(7.25)
+      run(left);session.input(event,true,first)
+      run(left+gap);session.input(event,true,first==='left'?'right':'left')
+      run(left+.05)
       expect(frame.reactions.last).toMatchObject({wrongLane:true,grade:'Miss',index:0})
-      expect(calls.filter(c=>c.name.startsWith('hit_') && c.at>=6.4).map(c=>c.name)).toEqual(['hit_'+track+'_wrong'])
-      run(8.8);session.input(event,true,'right');run(8.83)
+      expect(calls.filter(c=>c.name.startsWith('hit_') && c.at>=loop).map(c=>c.name)).toEqual(['hit_'+track+'_wrong'])
+      run(right);session.input(event,true,'right');run(right+.03)
       expect(frame.reactions.last).toMatchObject({grade:'Perfect',index:1})
       expect(frame.combo).toEqual(1)
     }
@@ -161,46 +164,46 @@ describe.each(['ch04','ch07'] as const)('M2.5 %s',track=>{
   })
   it('B2 Space only pulses the guides and never consumes a target',()=>{
     const {session,run,frame}=rehearsal(track)
-    run(7.2)
+    run(left)
     expect(session.twoButton).toBe(true)
     session.spaceHint()
-    expect(frame.spaceAt).toBeCloseTo(.8)
+    expect(frame.spaceAt).toBeCloseTo(map.beatToSec(2))
     expect(frame.reactions.events.size).toBe(0)
     session.input(new Event('keydown'),true,'left')
-    run(7.24)
+    run(left+.04)
     expect(frame.combo).toBe(1)
   })
   it('B3 B5 clears all jittered steps with H retaining the final success',()=>{
     const {run,session,frame,clock}=rehearsal(track)
     for(const [i,{chart}] of practiceSteps[track].entries()) {
-      const start=6.4+i*12.8
+      const start=(1+2*i)*loop
       for(const [j,n] of chart.notes.entries()) {
-        const at=start+n.beat*.4+(j%2?-.07:.03)
+        const at=start+map.beatToSec(n.beat)+(j%2?-.07:.03)
         run(at);session.input(new Event('keydown'),true,n.lane)
         run(at+.035)
         expect(frame.reactions.last).toMatchObject({lane:n.lane,grade:'Perfect'})
       }
       expect(frame.clears).toBe(1)
       session.assist('key',true)
-      run(start+6.41)
+      run(start+loop+.01)
       session.assist('key',false)
       if(i<2) {
         expect(frame.practice?.mode).toBe('assist')
-        run(start+6.4+practiceSteps[track][i+1].chart.notes[0].beat*.4+.05)
+        run(start+loop+map.beatToSec(practiceSteps[track][i+1].chart.notes[0].beat)+.05)
         expect(frame.reactions.last?.lane).toBe(practiceSteps[track][i+1].chart.notes[0].lane)
       }
     }
-    expect(clock.mainAt).toBeCloseTo(41.6)
+    expect(clock.mainAt).toBeCloseTo(map.beatToSec(104))
   })
   it('B4 holds touch 1 while 2 taps right without assist',()=>{
     const {session,run,frame}=rehearsal(track)
     const assist=vi.fn()
     const input=new StagePointer(e=>session.input(e,true,pointerLane(e.clientX,390)),assist)
     for(const [id,x] of [[1,10],[2,320]]) {
-      run(id===1?7.2:8.8)
+      run(id===1?left:right)
       input.update({pointerId:id,clientX:x,isPrimary:id===1,type:'pointerdown',buttons:1,pointerType:'touch'} as PointerEvent)
     }
-    run(8.85)
+    run(right+.05)
     expect(frame.combo).toBe(2)
     expect(frame.reactions.last?.lane).toBe('right')
     input.reset()
@@ -363,7 +366,7 @@ function rehearsal(track:Chapter) {
   // Use the production trial scheduler, cancellation and main queue.
   const clock=Object.assign(Object.create(AudioClock.prototype),{
     ctx:{get currentTime(){return now},sampleRate:48000},offsetMs:0,origin:0,mainAt:Infinity,
-    mainMap:new TempoMap(), mainChart:charts[track],
+    mainMap:new TempoMap(charts[track].tempo), mainChart:charts[track],
     start:()=>{},tick:()=>{},outputAt:()=>now,inputAt:()=>now,
     mixer:{
       play:(name:string,_bus:string,at=now)=>{
@@ -384,10 +387,36 @@ function rehearsal(track:Chapter) {
   return {calls,session,clock,run,miss,frame}
 }
 
+it.each(['ch04','sebae','ch07','ch10'] as const)('%s graduates on the exact practice and count-in samples',track=>{
+  const {calls,run,session,clock,frame}=rehearsal(track)
+  const map=new TempoMap(charts[track].tempo)
+  const stop=vi.spyOn(clock,'endLoopAt')
+  const steps=practiceSteps[track]
+  for(const [i,{chart}] of steps.entries()) {
+    const trial=32*i+16
+    run(map.beatToSec(trial))
+    expect(frame.practice?.mode).toBe('try')
+    for(const {beat,kind,lane} of chart.notes) if(kind==='tap') {
+      run(map.beatToSec(trial+beat))
+      session.input(new Event('keydown'),true,lane)
+    }
+    run(map.beatToSec(trial+16))
+  }
+  const end=steps.length*32
+  const sample=(time:number)=>Math.round(time*clock.ctx.sampleRate)
+  expect(sample(stop.mock.calls.at(-1)![0])).toBe(map.beatToSample(end))
+  expect(calls.filter(c=>c.name.startsWith('ui_count_')).map(c=>sample(c.at)))
+    .toEqual([4,5,6,7].map(beat=>map.beatToSample(end+beat)))
+  expect(sample(clock.mainAt)).toBe(map.beatToSample(end+8))
+  run(clock.mainAt)
+  expect(frame.chart).toBe(charts[track])
+  expect(frame.practice).toBeUndefined()
+})
+
 it.each(displayOrder)('H performs the real %s hits on the audio timeline, no miss on release',track=>{
   const {calls,session,run,miss,frame}=rehearsal(track)
   const first=practiceSteps[track][0].chart
-  const length=first.length*.4
+  const map=new TempoMap(first.tempo),length=map.beatToSec(first.length)
   run(length+.05)
   session.assist('key',true)
   session.input(new Event('keydown'),true)
@@ -402,7 +431,7 @@ it.each(displayOrder)('H performs the real %s hits on the audio timeline, no mis
   expect(hits).toHaveLength(first.notes.length)
   hits.forEach((c,i)=>{
     expect(c.name).toBe(demonstration(first)[i].sound)
-    expect(Math.abs(c.at-length-first.notes[i].beat*.4)).toBeLessThan(.005)
+    expect(Math.abs(c.at-length-map.beatToSec(first.notes[i].beat))).toBeLessThan(.005)
   })
   expect(miss).not.toHaveBeenCalled()
   expect(calls.some(c=>c.name.includes('miss'))).toBe(false)
@@ -434,6 +463,7 @@ it('practice misses stay local and three failed turns invite rescue',()=>{
 
 describe.each(['ch01','ch04','ch07'] as const)('M2 %s',track=>{
   const main=charts[track], steps=practiceSteps[track]
+  const map=new TempoMap(main.tempo), loop=map.beatToSec(16), loopFrames=map.beatToSample(16)
   const count=main.notes.filter(n=>n.kind==='tap').length
   it('H1 clears 100 practice and main runs with balanced seeded ±30–70 ms jitter',()=>{
     let seed=730104
@@ -466,16 +496,16 @@ describe.each(['ch01','ch04','ch07'] as const)('M2 %s',track=>{
     const {session,frame,run}=rehearsal(track)
     const event=new Event('keydown')
     for(const n of frame.chart.notes) {
-      const at=6.4+n.beat*.4
+      const at=loop+map.beatToSec(n.beat)
       run(at-.18);session.input(event,true,n.lane==='left'?'right':'left')
       run(at);session.input(event,true,n.lane);run(at+.03)
       expect(frame.reactions.last?.grade).toBe('Perfect')
     }
     session.assist('key',true)
-    run(12.81)
+    run(2*loop+.01)
     expect(frame.practice).toMatchObject({index:1,mode:'assist',held:true})
     session.blur()
-    run(19.21)
+    run(3*loop+.01)
     expect(frame.practice).toMatchObject({index:1,mode:'try',held:false})
   })
   it('H3 renders the correct scene and plays only its own sounds for every grade',()=>{
@@ -511,10 +541,10 @@ describe.each(['ch01','ch04','ch07'] as const)('M2 %s',track=>{
   })
   it('H4 retries on the exact native loop downbeat after three failures',()=>{
     const {run,frame,calls}=rehearsal(track)
-    run(25.62)
+    run(4*loop+.02)
     const first=frame.chart.cues[0].name
-    const starts=calls.filter(c=>c.name===first && Math.round(c.at*48000)%307200===0)
-    expect(starts.map(c=>Math.round(c.at*48000))).toEqual([0,1,2,3,4].map(i=>i*307200))
+    const starts=calls.filter(c=>c.name===first && Math.round(c.at*48000)%loopFrames===0)
+    expect(starts.map(c=>Math.round(c.at*48000))).toEqual([0,1,2,3,4].map(i=>i*loopFrames))
     expect(frame.practice?.failures).toBe(3)
   })
   it('H6 leaves every tap after a skipped response playable, even at ±55 ms',()=>{

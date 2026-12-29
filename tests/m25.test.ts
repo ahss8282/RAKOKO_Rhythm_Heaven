@@ -28,7 +28,7 @@ describe('M2.7 response rows',()=>{
   it('animates one vote per judged row, including misses, and resets with each lesson',()=>{
     for(const chart of [ch04,...ch04Steps.map(s=>s.chart)]) {
       const reactions=new Reactions(chart)
-      const frame={chart,beat:0,sec:0,beatsLeft:Infinity,combo:0,reactions}
+      const frame={chart,beat:0,sec:0,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity,combo:0,reactions}
       expect(surveyTally(frame).total).toBe(0)
       for(const {row} of demonstration(chart)) {
         const beat=chart.notes[row.index].beat, index=Math.floor(beat/4)

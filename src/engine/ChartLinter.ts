@@ -96,6 +96,7 @@ const sets={
   'remix-1':{grid:setGrid,members:firstSet,fever:setGrid.sections.find(s=>s.fever)!.beat},
   'remix-2':{grid:secondGrid,members:secondSet,fever:secondGrid.sections.find(s=>s.fever)!.beat}
 }
+export const remixBars=(track:SetTrack|'final-remix')=>track==='final-remix'?finalGrid.bars:sets[track].grid.bars
 export const setFever=(chart:Chart,beat:number)=>(chart.track==='remix-1'||chart.track==='remix-2') &&
   beat>=sets[chart.track].fever && beat<chart.length
 export function lintSetRemix(track:SetTrack|Chart,allowed?:readonly Scene[]):string[] {
@@ -114,10 +115,20 @@ export function lintSetRemix(track:SetTrack|Chart,allowed?:readonly Scene[]):str
   return errors
 }
 
+// A native practice loop must land on an exact 48 kHz sample at every beat.
+export const supportedBpms = [100,120,125,128,144,150,160,180] as const
+function validTempo({track,tempo}:Chart) {
+  if(tempo.length!==1 || tempo[0].beat!==0) return false
+  const {bpm}=tempo[0]
+  return isRemix(track) || track==='m1-transition' ? bpm===150 :
+    supportedBpms.some(value=>value===bpm) && (48000*60)%bpm===0
+}
+
 export function lintChart(chart: Chart): string[] {
   const errors: string[] = []
   let map: TempoMap
   try { map = new TempoMap(chart.tempo) } catch (error) { return [String(error)] }
+  if(!validTempo(chart)) errors.push('Unsupported BPM for '+chart.track)
   const edges = [0, ...chart.cuts, chart.length]
   if(chart.chapterOrder && (chart.chapterOrder.length!==chart.cuts.length+1 ||
     chart.chapterOrder.some(chapter=>!Object.hasOwn(sceneTitles,chapter)))) errors.push('Invalid chapter order')
@@ -151,7 +162,7 @@ export function lintChart(chart: Chart): string[] {
       }
       if(cursor!==chart.length) errors.push('Incomplete FINAL phrases')
     }
-    if(chart.length!==grid.bars*4 || chart.tempo.length!==1 || chart.tempo[0].bpm!==150 ||
+    if(chart.length!==grid.bars*4 || grid.bpm!==150 ||
       edges.length!==grid.sections.length+1 || grid.sections.some(({beat,channel},i)=>
         beat!==edges[i] || channel!==chart.chapterOrder?.[i])) errors.push(final?'Invalid final timeline':'Invalid set timeline')
     if(chart.notes.some((n,i)=>!['tap','rest'].includes(n.kind) || chart.notes[i-1]?.beat===n.beat))
@@ -202,8 +213,8 @@ export function lintChart(chart: Chart): string[] {
   }
   const grid=cycleGrid(chart.track)
   if(grid) {
-    const {length,sections,patterns,bpm}=grid
-    if(length!==PRACTICE_BEATS || bpm!==150 || chart.tempo.length!==1 || chart.tempo[0].bpm!==bpm ||
+    const {length,sections,patterns}=grid
+    if(length!==PRACTICE_BEATS ||
        chart.cuts.length || chart.length!==chart.phrases.length*length ||
        (chart.length!==length && chart.length!==length*sections.length)) errors.push('Invalid 16-beat cycle grid')
     for(const n of chart.notes)
@@ -250,10 +261,10 @@ export function lintChart(chart: Chart): string[] {
   if (held) errors.push('Unclosed hold')
   // The QA splice carries the entire show. Remixes use just the visible lessons.
   if(chart.track==='m1-transition' || chart.track==='remix-1' || chart.track==='final-remix') {
-    const {length,sections,bpm}=studioGrid
+    const {length,sections}=studioGrid
     const splice=chart.track==='m1-transition'
     if(splice && (chart.cuts.length!==1 || chart.cuts[0]!==16 || chart.length!==16+length*sections.length ||
-       chart.tempo.length!==1 || chart.tempo[0].bpm!==bpm || chart.notes.some(n=>n.kind!=='tap')))
+       chart.notes.some(n=>n.kind!=='tap')))
       errors.push('Expected one studio cut at beat 16 and a complete calibration show')
     const expected=splice?sections.map((s,i)=>({...s,beat:16+i*length})):
       (chart.track==='remix-1'?setGrid:finalGrid).sections.filter(s=>s.channel==='ch06').flatMap(s=>
@@ -291,8 +302,8 @@ export function checked(chart: Chart) {
 export const PRACTICE_BEATS = 16
 export function lintPractice(chart:Chart) {
   return chart.length>0 && PRACTICE_BEATS%chart.length===0 && (!cycleGrid(chart.track) || chart.length===PRACTICE_BEATS)
-    && chart.tempo.length===1 && chart.tempo[0].bpm===150
-    ? [] : ['Practice must divide the 16-beat loop at 150 BPM']
+    && validTempo(chart)
+    ? [] : ['Practice must divide the 16-beat loop at a supported BPM']
 }
 
 export function lintOnboarding(steps: readonly { chart: Chart }[], main: Chart): string[] {
@@ -301,6 +312,7 @@ export function lintOnboarding(steps: readonly { chart: Chart }[], main: Chart):
     return new Set([...patterns,...chart.notes.map(n=>n.kind),...chart.notes.map(n=>n.lane??'any')])
   }
   const taught=new Set(steps.flatMap(s=>[...skills(s.chart)]))
-  return steps.flatMap(({chart})=>chart.track===main.track ? [...lintPractice(chart),...lintChart(chart)] : ['Wrong practice channel'])
+  return steps.flatMap(({chart})=>chart.track!==main.track ? ['Wrong practice channel'] :
+    chart.tempo[0]?.bpm!==main.tempo[0]?.bpm ? ['Wrong practice BPM'] : [...lintPractice(chart),...lintChart(chart)])
     .concat([...skills(main)].filter(key=>!taught.has(key)).map(key=>'Missing practice: '+key))
 }

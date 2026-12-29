@@ -49,6 +49,10 @@ def final_master(raw, dst, n):
     return {dst.name: info, ogg.name: check(ogg, n)}
 
 
+class PeakError(ValueError):
+    """The encoded track needs more reconstruction headroom."""
+
+
 def check(path, n):
     report = ff("-i", path, "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-").stderr.decode(errors="replace")
     tail = report.split("Summary:")[-1]
@@ -56,8 +60,10 @@ def check(path, n):
     peak = float(re.search(r"Peak:\s*([-\d.]+) dBFS", tail)[1])
     frames = len(decode(path))
     print(f"{path.parent.name}/{path.name}: {frames} frames, {lufs} LUFS-I, {peak} dBTP")
-    if abs(lufs+16) > 1 or peak > -1.5 or frames != n:
-        raise ValueError(f"{path.name} failed loudness, peak or sample count QC")
+    if abs(lufs+16) > 1 or frames != n:
+        raise ValueError(f"{path.name} failed loudness or sample count QC")
+    if peak > -1.5:
+        raise PeakError(f"{path.name} exceeded -1.5 dBTP")
     return {"frames": frames, "LUFS_I": lufs, "dBTP": peak}
 
 
@@ -70,13 +76,19 @@ def master(raw, dst, n, blackout=False):
     probe = ff("-i", raw, "-af", chain + ":print_format=json", "-f", "null", "-").stderr.decode(errors="replace")
     m = json.loads(probe[probe.rindex("{"):probe.rindex("}")+1])
     measured = ":".join(f"measured_{k}={m['input_'+k.lower()]}" for k in ("I", "TP", "LRA", "thresh"))
-    # Leave room for Vorbis reconstruction overshoots.
-    final = (f"{chain}:{measured}:offset={m['target_offset']}:linear=true,aresample={RATE},"
-             f"alimiter=limit=0.7586:attack=3:release=60:latency=1:level=0,apad=whole_len={n},atrim=end_sample={n}")
-    ff("-i", raw, "-af", final, "-ar", RATE, "-c:a", "pcm_s16le", dst)
-    results = {dst.name: check(dst, n)}
-    if dst.stem == "main":
-        ogg = dst.with_suffix(".ogg")
-        ff("-i", dst, "-c:a", "libvorbis", "-q:a", "7", "-fflags", "+bitexact", "-flags:a", "+bitexact", ogg)
-        results[ogg.name] = check(ogg, n)
-    return results
+    # Retry from the aligned source only when the decoded true peak overshoots.
+    # Keep the original limiter for all takes that already pass.
+    for limit in (.7586, .69, .62):
+        final = (f"{chain}:{measured}:offset={m['target_offset']}:linear=true,aresample={RATE},"
+                 f"alimiter=limit={limit}:attack=3:release=60:latency=1:level=0,apad=whole_len={n},atrim=end_sample={n}")
+        ff("-i", raw, "-af", final, "-ar", RATE, "-c:a", "pcm_s16le", dst)
+        try:
+            results = {dst.name: check(dst, n)}
+            if dst.stem == "main":
+                ogg = dst.with_suffix(".ogg")
+                ff("-i", dst, "-c:a", "libvorbis", "-q:a", "7", "-fflags", "+bitexact", "-flags:a", "+bitexact", ogg)
+                results[ogg.name] = check(ogg, n)
+            return results
+        except PeakError:
+            if limit == .62:
+                raise

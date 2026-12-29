@@ -1,15 +1,15 @@
 {
   "provider": "lyria4",
   "model": "lyria-4",
-  "timestamp": "2026-12-26T07:57:29.550825+00:00",
+  "timestamp": "2026-12-29T12:41:30.176368+00:00",
   "approved": false,
   "track": "ch10",
-  "prompt": "Direct arrangement. Build around this original instrumental on its exact 38.4 second timeline. Preserve every downbeat, 24 bars, strict 150 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Royal blue and gold TV quiz fanfare. Bars 1–12: bouncing bass, clipped trumpet trios and sparkling xylophone, pairs of accents in bars 9–12. At bar 13 exactly (19.2 s) pass the xylophone motif to a cheeky desktop chiptune pulse lead over triangle bass and tiny noise hats. Three four-bar install cycles with a sunny comic resolution in each fourth bar. No error tones, SFX, vocals or lyrics. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
-  "guide_sha256": "91682f70ccf7cf613d25a37a3285b592c0b56078fd80d6e1c6fd67efd8224395",
-  "raw_sha256": "53aa08c308bae99219e87369b94d9227601453975f432bf86cf02752aa384418",
-  "interaction_id": "v1_ChdYSE12YV9ENkRkQzEwLWtQbU8zcnFBaxIXWEhNdmFfRDZEZEMxMC1rUG1PM3JxQWs",
+  "prompt": "Direct arrangement. Build around this original instrumental on its exact 32.0 second timeline. Preserve every downbeat, 24 bars, strict 180 BPM, 4/4, no pickup or outro, D Major. Instrumental only. Keep 1-4 kHz clear for live game responses. Hyper-energetic royal-blue and gold TV quiz fanfare at 180 BPM! Bars 1–12 feature bouncing bass, clipped trumpet trios and sparkling xylophone. At bar 13 exactly (16.0 s) pass the xylophone motif to a blazing cheeky desktop chiptune pulse lead over triangle bass and crisp noise hats. Resolve in D. No error tones, SFX, vocals or lyrics. Stereo 48 kHz. First four bars loop seamlessly. Start on beat one, keep the pulse audible to the exact end. No fade, vocals, SFX, key or tempo changes.",
+  "guide_sha256": "660c5df7ca7077c77a22d39be76e5f8c1c99bda5ff249ce8f06f7a43a59abee4",
+  "raw_sha256": "0c5fb5a7444845c189135311e8765d16b7765074125b75f16165a631bb7dd930",
+  "interaction_id": "v1_ChdiYW96YTZ2NENOalk5dE1QX3FEUm1BYxIXYmFvemE2djRDTmpZOXRNUF9xRFJtQWM",
   "analysis": {
-    "bpm": 150.0,
+    "bpm": 180.0,
     "onsetFrame": 18
   }
 }

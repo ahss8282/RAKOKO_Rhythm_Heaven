@@ -70,7 +70,7 @@ function clockFixture() {
     createBiquadFilter=node
     createWaveShaper=node
     createBufferSource=node
-    decodeAudioData=async (path:string)=>({path,duration:.24})
+    decodeAudioData=async ({path}:{path:string})=>({path,duration:.24,length:11520,numberOfChannels:2})
   }
   vi.stubGlobal('AudioContext',Context)
   const clock=new AudioClock()
@@ -86,19 +86,20 @@ it('schedules every pickup once on the 150 ms clock even when every response is 
   const transition=vi.spyOn(clock.mixer,'playTransition')
   expect(LOOKAHEAD).toBe(.15)
   for(const chart of [charts.ch04,charts['remix-2'],charts.ch06,charts.ch04]) {
+    const beatSec=60/chart.tempo[0].bpm
     clock.start(chart)
     const judge=new Judgement(chart,'normal')
     transition.mockClear()
     for(const [i,{beat,sound,gain}] of chart.transitions!.entries()) {
-      const at=clock.mainAt+beat*.4
-      judge.advance(beat*.4-LOOKAHEAD)
+      const at=clock.mainAt+beat*beatSec
+      judge.advance(beat*beatSec-LOOKAHEAD)
       expect(judge.results.at(-1)?.grade).toBe('Miss')
       advance(at-LOOKAHEAD-.001)
       expect(transition).toHaveBeenCalledTimes(i)
       advance(at-LOOKAHEAD+.001)
       advance(at-.05)
       expect(transition).toHaveBeenCalledTimes(i+1)
-      const boundary=clock.mainAt+(Math.floor(beat)+1)*.4
+      const boundary=clock.mainAt+(Math.floor(beat)+1)*beatSec
       expect(play).toHaveBeenLastCalledWith(sound,'transitions',expect.closeTo(at,8),gain,false,
         expect.closeTo(boundary-.012,8))
     }
@@ -112,7 +113,7 @@ it('preloads only the room fills needed and fades late drums independently of BG
   const files:string[]=[]
   vi.stubGlobal('fetch',async (path:string)=>{
     files.push(path)
-    return {ok:true,arrayBuffer:async()=>path}
+    return {ok:true,arrayBuffer:async()=>({path,byteLength:46080})}
   })
   await mixer.warm('ch06')
   expect(files.filter(f=>f.includes('trn_'))).toEqual([expect.stringMatching(/trn_drum_fill\.wav$/)])
@@ -141,12 +142,13 @@ it('keeps reaction tails and the practice listen guide independent of the fill b
   const blue=demonstration(chart).find(({row})=>chart.notes[row.index].beat===46)!
   expect(blue.clear).toBe('react_ch03_blue')
   expect(r.nextCall(blue.row.sec)).toBeCloseTo(48*.4)
-  expect(new Reactions(charts.ch04).nextCall(30*.4)).toBeCloseTo(32*.4)
-  expect(demonstration(charts.ch04).find(({row})=>row.sec===30*.4)?.clear).toBe('react_ch04_pass')
+  const beatSec=60/charts.ch04.tempo[0].bpm
+  expect(new Reactions(charts.ch04).nextCall(30*beatSec)).toBeCloseTo(32*beatSec)
+  expect(demonstration(charts.ch04).find(({row})=>row.sec===30*beatSec)?.clear).toBe('react_ch04_pass')
   const lesson=practiceSteps.ch04[0]
   const trial={...lesson.chart,transitions:[{beat:15,sound:'trn_drum_fill'}]}
   const practice=new PracticeController([{...lesson,chart:trial}])
-  const slots=timingSlots({chart:trial,practice,beat:14,sec:5.6,beatsLeft:Infinity,combo:0,reactions:new Reactions(trial)})
+  const slots=timingSlots({chart:trial,practice,beatSec,beat:14,sec:14*beatSec,beatsLeft:Infinity,combo:0,reactions:new Reactions(trial)})
   expect(slots.find(slot=>slot.beat===15)?.label).toBe('·')
 })
 

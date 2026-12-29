@@ -1,4 +1,5 @@
 {
+  "bpm": 150,
   "patterns": {
     "A": { "length": 4, "calls": [0, 1], "responses": [2, 3] },
     "B": { "length": 8, "calls": [0, 1, 2], "rest": 3, "responses": [4, 5, 6] },

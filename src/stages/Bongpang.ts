@@ -211,14 +211,14 @@ export class Bongpang {
     const full=r.shipments.has(p.beat)
     const last=p.beat+taps[taps.length-1]
     const over=!!r.onBeat(last)
-    const end=!f.practice && p===chart.phrases.at(-1) && f.sec>=chart.length*.4
+    const end=!f.practice && p===chart.phrases.at(-1) && f.sec>=chart.length*f.beatSec
     const bob=4*Math.sin(beat*tau)
     const first=chart.notes.findIndex(n=>n.beat===p.beat+taps[0])
     const cells=taps.map((_,i)=>r.events.get(first+i))
     const filled=cells.filter(row=>row && row.grade!=='Miss').length
     atlas.background(c,'bongpang')
     fixtures(c)
-    const time=(Math.max(0,p.length-local)*.4).toFixed(1)
+    const time=(Math.max(0,p.length-local)*f.beatSec).toFixed(1)
     text(c,'남은 시간 '+time+'초',578,150,17,ivory)
     text(c,full?'✓ 1/1':'0/1',752,150,23,full?mint:ivory,900)
     text(c,filled+' / '+taps.length,789,197,36,full?mint:drill.tint,960,'right')

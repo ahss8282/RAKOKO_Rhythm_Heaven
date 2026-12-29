@@ -14,7 +14,7 @@ import lyria
 import voices
 from align import align
 from common import AUDIO, BANKS, BAR, BARS, CHAPTER_CUES, CUES, MEDLEYS, NEW_GRIDS, PART3, PUBLIC, RATE, decode, digest, ff, save, wav
-from common import CHUNK_FRAMES, FINAL, FINAL_CUES, ROOT
+from common import CHUNK_FRAMES, FINAL, FINAL_CUES, ROOT, bar_frames, track_bpm, track_frames
 from effects import build_cues, export_samples, transitions
 from master import check, master
 
@@ -104,19 +104,22 @@ def publish_effects(work, tracks=None, *, destination=None):
 def render_track(audio, dst, track):
     if track == "ch06":
         guide.check_pulse(audio)
-    files = master(audio, dst / "main.wav", BARS[track] * BAR, blackout=track == "final-remix")
+    files = master(audio, dst / "main.wav", track_frames(track), blackout=track == "final-remix")
     if track not in MEDLEYS:
-        files.update(master(audio, dst / "practice.wav", 4 * BAR))
+        files.update(master(audio, dst / "practice.wav", 4 * bar_frames(track)))
     return files
 
 
 PREVIEW_TRACKS = frozenset(PART3)
+# Only a chart that has left the frozen grid can replace its archived take with a preview.
+PILOTS = frozenset(track for track in NEW_GRIDS if track_bpm(track) != 150)
 
 
-def guard_previews(tracks):
+def guard_previews(tracks, provider="fixture"):
     # Validate the whole batch before rendering and again before publishing.
-    if not tracks or not set(tracks) <= PREVIEW_TRACKS:
-        raise ValueError("--publish-preview requires explicit PART 3 preview tracks")
+    pilots = provider == "guide" and tracks and set(tracks) <= PILOTS
+    if not tracks or not (pilots or set(tracks) <= PREVIEW_TRACKS):
+        raise ValueError("Select explicit PART 3 previews or variable-tempo guide tracks")
     for track in tracks:
         folder = PUBLIC / track
         if folder.resolve() != PUBLIC.resolve() / track:
@@ -128,6 +131,12 @@ def guard_previews(tracks):
         receipt = folder / "audio_provenance.json"
         if receipt.is_file():
             info = json.loads(receipt.read_text(encoding="utf8"))
+            # The first pilot preview may replace only the archived 150 BPM take.
+            # Never overwrite a subsequent live arrangement with a guide.
+            if pilots and isinstance(info, dict) and info.get("provider") == "lyria4":
+                source, sha = guide.medley_source(track)
+                if source.parent != folder and digest(folder / "main.wav") == sha:
+                    continue
             if not isinstance(info, dict) or info.get("provider") not in ("fixture", "guide"):
                 raise ValueError(f"{track}: refusing to overwrite a live master")
         elif any((folder / name).exists() for name in ("main.wav", "main.ogg", "practice.wav")):
@@ -140,7 +149,7 @@ def build(provider, release, work, tracks=None, publish_remix1=False, publish_pr
     if publish_preview:
         if provider not in ("fixture", "guide") or publish_remix1 or release:
             raise ValueError("--publish-preview is for offline previews only")
-        guard_previews(tracks)
+        guard_previews(tracks, provider)
     if publish_remix1:
         if provider != "fixture" or tracks != ["remix-1"] or release:
             raise ValueError("--publish-remix1 requires --provider fixture --tracks remix-1")
@@ -173,7 +182,7 @@ def build(provider, release, work, tracks=None, publish_remix1=False, publish_pr
                 (not existing.exists() or json.loads(existing.read_text(encoding="utf8")).get("provider") != "guide"))):
                 raise ValueError("Guide preview cannot overwrite live arrangements")
             receipt = dict(provider="guide", approved=False, track=track,
-                           source=f"Original {bars}-bar synth guide preview", guide_sha256=digest(sketch))
+                           bpm=track_bpm(track), source=f"Original {bars}-bar synth guide preview", guide_sha256=digest(sketch))
             files = render_track(sketch, dst, track)
         elif provider in ("fixture", "synthetic"):
             receipt = dict(provider=provider, approved=False, track=track,
@@ -201,11 +210,12 @@ def build(provider, release, work, tracks=None, publish_remix1=False, publish_pr
         for name in files:
             files[name]["sha256"] = digest(dst / name)
         save(dst / "audio_provenance.json", receipt)
-        if (track in MEDLEYS and (provider in ("guide", "lyria4") or publish_remix1)) or (track in PART3 and publish_preview):
+        if (track in MEDLEYS and (provider in ("guide", "lyria4") or publish_remix1)) or publish_preview or (
+                track in PILOTS and provider == "lyria4"):
             guides = AUDIO / "guides"
             guides.mkdir(exist_ok=True)
             shutil.copy2(sketch, guides / sketch.name)
-        save(dst / "tempoMap.json", {"ppq": 480, "segments": [{"beat": 0, "bpm": 150}]})
+        save(dst / "tempoMap.json", {"ppq": 480, "segments": [{"beat": 0, "bpm": track_bpm(track)}]})
         save(dst / "manifest.json", dict(track=track, sampleRate=RATE, bars=bars,
                                          key="D Major / B Minor" if track in MEDLEYS or track == "ch06" else
                                              "D Major" if track in NEW_GRIDS else "B minor",
@@ -213,7 +223,7 @@ def build(provider, release, work, tracks=None, publish_remix1=False, publish_pr
                                          files=files, **sound_lists(track),
                                          **({"chunks": export_chunks(dst)} if track == "final-remix" else {})))
     if publish_preview:
-        guard_previews(tracks)
+        guard_previews(tracks, provider)
         for track in tracks:
             shutil.copytree(staged / track, PUBLIC / track, dirs_exist_ok=True)
     else:
@@ -305,6 +315,8 @@ def polish_pockets(work):
         dst = work / track
         dst.mkdir()
         pcm = decode(original / "main.wav")
+        if len(pcm) != track_frames(track):
+            raise ValueError(f"{track}: archive tempo differs from the current chart")
         edit = guide.pattern_c_pockets(pcm, track)
         if len(edit["beats"]) != (8 if track == "ch02" else 32):
             raise ValueError("Pattern C grid changed: " + track)
@@ -313,7 +325,7 @@ def polish_pockets(work):
         pcm.astype("<f4").tofile(raw)
         shaped = raw.with_suffix(".wav")
         ff("-f", "f32le", "-ar", RATE, "-ac", 2, "-i", raw, "-c:a", "pcm_f32le", shaped)
-        files = master(shaped, dst / "main.wav", BARS[track] * BAR)
+        files = master(shaped, dst / "main.wav", track_frames(track))
         receipt.update(parent_sha256=meta["files"]["main.wav"]["sha256"],
                        post_processing=dict(edit="Pattern C zero-phase high shelf", **edit))
         for name, info in files.items():
@@ -364,7 +376,7 @@ def splice_transition(work):
     track = "m1-transition"
     dst = work / track
     dst.mkdir()
-    intro, studio = [PUBLIC / t / "main.wav" for t in ("ch02", "ch06")]
+    (intro, intro_sha), (studio, studio_sha) = [guide.medley_source(t) for t in ("ch02", "ch06")]
     prefix = decode(intro)[:4*BAR].copy()
     prefix[-192:] *= np.linspace(1, 0, 192)[:, None]
     wav(dst / "main.wav", np.vstack((prefix, decode(studio))) * (32768/32767))
@@ -376,7 +388,7 @@ def splice_transition(work):
     meta.update(bars=BARS[track], **sound_lists(track))
     save(dst / "manifest.json", meta)
     save(dst / "audio_provenance.json", dict(provider="local-splice", track=track, approved=False,
-                                              cut_frame=4*BAR, sources=[digest(intro), digest(studio)]))
+                                              cut_frame=4*BAR, sources=[intro_sha, studio_sha]))
     shutil.copytree(dst, PUBLIC / track, dirs_exist_ok=True)
 
 
@@ -384,13 +396,13 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--provider", choices=["fixture", "guide", "synthetic", "lyria4", "cached"], default="fixture")
     cli.add_argument("--publish-remix1", action="store_true")
-    cli.add_argument("--publish-preview", action="store_true", help="Publish selected offline PART 3 previews only")
+    cli.add_argument("--publish-preview", action="store_true", help="Publish selected PART 3 previews or pilot guides")
     cli.add_argument("--release", action="store_true")
     cli.add_argument("--sfx-only", "--effects", action="store_true")
     cli.add_argument("--tts", action="store_true", help="Cache NPC voices and publish only effects")
     cli.add_argument("--tracks", nargs="+", choices=list(BARS))
     cli.add_argument("--splice-transition", action="store_true")
-    cli.add_argument("--medley-final", action="store_true", help="Rebuild only FINAL from installed live WAVs offline")
+    cli.add_argument("--medley-final", action="store_true", help="Rebuild only FINAL from 150 BPM sources offline")
     cli.add_argument("--polish-pockets", action="store_true", help="Back up and polish CH.02 and Sebae mains offline")
     args = cli.parse_args()
     if args.polish_pockets and (args.provider != "fixture" or args.tracks or args.release or args.publish_preview

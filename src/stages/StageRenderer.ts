@@ -31,7 +31,7 @@ const rooms={
 type Rooms={ [K in Chapter]?:InstanceType<(typeof rooms)[K]> }
 
 export interface Frame {
-  chart: Chart; beat: number; sec: number; practice?: PracticeController; beatsLeft: number
+  chart: Chart; beat: number; sec: number; beatSec: number; practice?: PracticeController; beatsLeft: number
   press?:{index:number;at:number}
   spaceAt?:number; stamp?: string; clears?:number; clear?:boolean; combo: number; reactions: Reactions
 }
@@ -135,6 +135,7 @@ export class StageRenderer {
     const slide=special?1:rail
     if(slide<1) this.guide(f,phrase,slide)
     if(f.practice) this.tutorial(f,f.practice,studio)
+    else if(f.beatsLeft<=4) this.stamp(f,studio)
     const data=this.canvas.dataset
     const warning=isTwoButton(chapter) && spaceWarning(f)
     if(warning) {
@@ -154,12 +155,32 @@ export class StageRenderer {
       bows:String(reactions.bows),pressure:String(reactions.pressure),pattern:phrase.pattern,
       legion:String(reactions.legionCount),rail:String(slide<1),
       studio:state?.phase??'',steps:String(state?.hits??0),prompt:state?.prompt??'',
-      phase:!f.practice?'main':isFinite(f.beatsLeft)?'count':f.practice.mode,
+      phase:isFinite(f.beatsLeft)?'count':f.practice?.mode??'main',
       step:String(f.practice?f.practice.index+1:0),clears:String(f.clears??0),
       required:String(f.practice?.step.requiredClears??0),rescue:String(!!f.practice?.rescue)
     }
     for(const key in attributes) if(data[key]!==attributes[key]) data[key]=attributes[key]
     return phrase.pattern
+  }
+
+  private stamp(f:Frame,studio:boolean) {
+    const count=f.beatsLeft<=4
+    const label=count?'본방송   '+(5-Math.ceil(f.beatsLeft)):f.stamp
+    if(!label) return
+    const c=this.c, accent=studio?mint:gold, dark='#171625f2'
+    c.save()
+    if(f.chart.track==='signoff') {
+      const {x,y}=petitionZones.feedback
+      c.translate(x,y)
+      c.scale(.86,.76)
+    } else {
+      c.translate(640,520)
+      if(!count) c.rotate(-.09)
+    }
+    rect(c,-145,-49,290,98,24,dark,accent)
+    rect(c,-137,-41,274,82,18,'transparent',accent)
+    text(c,label,0,3,44,accent,950)
+    c.restore()
   }
 
   private tutorial(f:Frame,p:PracticeController,studio:boolean) {
@@ -179,24 +200,8 @@ export class StageRenderer {
         text(c,'DEMO',1202,50,24,accent,900)
       }
     }
-    if(leaving || (f.stamp && f.sec<.62)) {
-      const count=leaving && f.beatsLeft<=4
-      if(!f.stamp) return
-      c.save()
-      if(f.chart.track==='signoff') {
-        const {x,y}=petitionZones.feedback
-        c.translate(x,y)
-        c.scale(.86,.76)
-      } else {
-        c.translate(640,520)
-        if(!count) c.rotate(-.09)
-      }
-      rect(c,-145,-49,290,98,24,dark,accent)
-      rect(c,-137,-41,274,82,18,'transparent',accent)
-      text(c,count?'본방송   '+(5-Math.ceil(f.beatsLeft)):f.stamp,0,3,44,accent,950)
-      c.restore()
-      if(leaving) return
-    }
+    if(f.stamp && (leaving || f.sec<.62)) this.stamp(f,studio)
+    if(leaving) return
     const rescue=p.rescue && !p.demo
     c.save()
     c.translate(button.x,button.y)

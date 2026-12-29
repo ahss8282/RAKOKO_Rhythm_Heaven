@@ -22,16 +22,16 @@ export async function panels() {
   const prepare=async(id:'ch01'|'ch07'|'ch03'|'sebae'|'remix-1')=>{
     await atlas.prepare(id)
     renderer.prepare(id)
-    const chart=charts[id]
+    const chart=charts[id], beatSec=60/chart.tempo[0].bpm
     return (beat:number,fail:number[]=[]):HTMLCanvasElement=>{
       const reactions=new Reactions(chart)
       for(const [index,n] of chart.notes.entries()) {
         const miss=fail.includes(n.beat)
         if(n.beat>beat || n.kind==='rest' && !miss) continue
-        const sec=n.beat*.4
+        const sec=n.beat*beatSec
         reactions.respond({index,kind:n.kind,grade:miss?'Miss':'Perfect',deltaMs:0,sec,lane:n.lane},sec)
       }
-      const f={chart,beat,sec:beat*.4,beatsLeft:Infinity,combo:reactions.streak,reactions}
+      const f={chart,beat,beatSec,sec:beat*beatSec,beatsLeft:Infinity,combo:reactions.streak,reactions}
       renderer.render(f)
       return game
     }

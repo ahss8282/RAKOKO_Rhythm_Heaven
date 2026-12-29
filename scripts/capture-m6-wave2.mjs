@@ -67,10 +67,11 @@ try {
   assert.deepEqual(loads,[])
   console.log('PART 3 · 4 / 5 OPEN',dimensions,'overflow',overflow)
   const phase=(mode,step)=>page.waitForSelector('body[data-view="play"] #game[data-phase="'+mode+'"]'+(step?'[data-step="'+step+'"]':''))
+  let beatSec
   const until=beat=>page.waitForFunction(b=>{
     const {contextTime,performanceTime}=window.device.getOutputTimestamp()
-    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.downbeat+b*.4-.016
-  },beat,{polling:4,timeout:16000})
+    return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.downbeat+b-.016
+  },beat*beatSec,{polling:4,timeout:16000})
   const game=page.locator('#game')
   async function snap(scene,pose) {
     assert.equal(await game.getAttribute('data-scene'),scene)
@@ -92,6 +93,7 @@ try {
     console.log('CH.11',beat,'three identical 408x456 frames,',differences,'different pixels')
   }
   for(const [id,count] of Object.entries(scores)) {
+    beatSec=60/charts[id].tempo[0].bpm
     if(id==='final-remix') await checkPart(page,3,true)
     await page.evaluate(()=>{window.mainPlaying=false})
     await page.click('[data-track="'+id+'"]')

@@ -35,17 +35,17 @@ try {
       // Seek directly to this two-room window, without playing intervening cuts.
       renderer.release()
       await atlas.prepare(id,finalSection(beat))
-      const chart=charts[id], reactions=new Reactions(chart)
+      const chart=charts[id], reactions=new Reactions(chart), beatSec=60/chart.tempo[0].bpm
       for(const [index,n] of chart.notes.entries()) {
         const miss=fail.includes(n.beat)
         if(n.beat>beat || n.kind==='rest' && !miss) continue
-        const sec=n.beat*.4
+        const sec=n.beat*beatSec
         reactions.respond({index,kind:n.kind,lane:n.lane,grade:miss?'Miss':'Perfect',deltaMs:0,sec},sec)
       }
-      const frame={chart,beat,sec:beat*.4,beatsLeft:Infinity,combo:reactions.streak,reactions}
+      const frame={chart,beatSec,beat,sec:beat*beatSec,beatsLeft:Infinity,combo:reactions.streak,reactions}
       // Studio's calibration flash lasts two frames after the initial lock.
-      if(id==='ch06') for(const offset of [2/24,1/24])
-        renderer.render({...frame,beat:beat-offset,sec:(beat-offset)*.4})
+      if(id==='ch06') for(const offset of [2/(60*beatSec),1/(60*beatSec)])
+        renderer.render({...frame,beat:beat-offset,sec:(beat-offset)*beatSec})
       renderer.render(frame)
       if(id==='ch11' && beat>=67) {
         const ctx=game.getContext('2d')

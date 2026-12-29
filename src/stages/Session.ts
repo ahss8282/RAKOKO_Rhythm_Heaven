@@ -1,5 +1,5 @@
 import { barTime, type AudioClock } from '../engine/AudioClock'
-import { DEMO_CLICK } from '../engine/AudioMixer'
+import { DEMO_CLICK, type AudioMixer } from '../engine/AudioMixer'
 import { CHORD_SECONDS, Judgement, scoring, type Difficulty } from '../engine/Judgement'
 import { encoreTitle, sceneTitles, isRemix, setFever, isTwoButton, type Scene, type Chart, type Pattern, type Track, type Lane } from '../engine/ChartLinter'
 import type { Broadcast } from '../engine/ChannelChat'
@@ -16,7 +16,7 @@ import { remix2 } from './remix2_set'
 import { ch05, ch03, sebae } from './Part2'
 import { bongpang, ch10, ch11, signoff, signoffTiming } from './Part3'
 import { finalRemix, closing } from './final_remix'
-import { chapterAt, phraseAt, Reactions } from './Reactions'
+import { chapterAt, phraseAt, Reactions, type Feedback } from './Reactions'
 import { demonstration, practiceSteps, PracticeController } from './PracticeController'
 import type { Frame, StageRenderer } from './StageRenderer'
 import { $, setText } from '../ui/icons'
@@ -51,12 +51,27 @@ function stageHint(pattern:Pattern,chapter:Broadcast,f:Frame) {
 }
 const timeText = (sec:number) => Math.floor(Math.max(0,sec)/60)+':'+String(Math.floor(Math.max(0,sec)%60)).padStart(2,'0')
 
+// Live input resolves after the chord window. Use the chart note for beat-synced
+// clears so neither input jitter nor the next animation frame moves the downbeat.
+export function playFeedback(mixer:AudioMixer,{sound,clear,clearDelay}:Feedback,at:number,until:number,noteAt=at) {
+  const delay=clearDelay??.085
+  // Normally give the hit 85 ms. In a one-beat gap (e.g. CH.02) output
+  // latency can consume the margin, so try that offset on the chart instead.
+  const latest=until-.300
+  const start=clearDelay===undefined && at+delay<latest ? at+delay : noteAt+delay
+  const speak=clear && start>at && start<latest
+  // The mixer fades a long launch tail to silence at the voice entrance.
+  mixer.play(sound,'hit',at,1,false,speak && clearDelay!==undefined ? start : until)
+  if(speak) mixer.play(clear,'reaction',start,.72,false,until)
+}
+
 export class Session {
   private readonly hint=$('hint')
   private readonly clockRead=$('clockRead')
   private processed=0
   private animation=0
   private readonly main:Chart
+  private readonly autoSkip:boolean
   private chapter?:Broadcast
   private nextPaint=-Infinity
   private map!:TempoMap
@@ -71,14 +86,17 @@ export class Session {
   private endingAt?:number
 
   constructor(track:Track, private difficulty:Difficulty, private clock:AudioClock, private renderer:StageRenderer,
-              private onMiss:()=>void, private onEnd:(j:Judgement)=>void, skip=false,
+              private onMiss:()=>void, private onEnd:(j:Judgement)=>void, skip:boolean|'retry'=false,
               private onChapterChange?:(chapter:Broadcast)=>void, private onHype?:()=>void,
               private powerSaver=()=>false) {
     this.main=charts[track]
-    const practice=!skip && track!=='m1-transition' && !isRemix(track) ? new PracticeController(practiceSteps[track]) : undefined
+    const standalone=track!=='m1-transition' && !isRemix(track)
+    // Only a Hub auto-skip adds a count-in. Result retries still start immediately.
+    this.autoSkip=standalone && skip===true
+    const practice=standalone && !skip ? new PracticeController(practiceSteps[track]) : undefined
     const chart=practice?.step.chart??this.main
-    this.frame={chart,practice,beat:0,sec:0,beatsLeft:Infinity,combo:0,reactions:new Reactions(chart,this.difficulty)}
-    clock.start(this.main,practice?.step.chart)
+    this.frame={chart,practice,beat:0,sec:0,beatSec:60/chart.tempo[0].bpm,beatsLeft:Infinity,combo:0,reactions:new Reactions(chart,this.difficulty)}
+    clock.start(this.main,practice?.step.chart,this.autoSkip)
     this.begin(chart,clock.startTime)
     this.controls(!!practice)
     this.draw()
@@ -94,6 +112,7 @@ export class Session {
     this.frame.stamp=undefined
     this.frame.press=undefined
     this.map=new TempoMap(chart.tempo)
+    this.frame.beatSec=this.map.beatToSec(1)
     this.frame.spaceAt=undefined
     this.judge=new Judgement(chart,this.difficulty,this.clock.offsetMs)
     this.processed=0
@@ -172,7 +191,7 @@ export class Session {
     if(result?.grade==='Whiff') {
       const sec=now-this.origin
       const sound=this.frame.reactions.whiff(result,this.map.secToBeat(sec),sec)
-      if(sound) this.feedback(sound,now)
+      if(sound) this.feedback({sound},now)
     }
   }
   private get leaving() { return !!this.frame.practice && Number.isFinite(this.clock.mainAt) }
@@ -182,7 +201,7 @@ export class Session {
     this.begin(this.main,this.clock.mainAt)
     this.controls(false)
   }
-  private feedback(sound:string,now:number,clear?:string) {
+  private feedback(feedback:Feedback,now:number,noteAt?:number) {
     const {mixer,ctx}=this.clock
     const next=this.frame.reactions.nextCall(now-this.origin)
     const boundary=this.frame.practice ? this.map.beatToSec(this.frame.chart.length) : Infinity
@@ -190,9 +209,8 @@ export class Session {
     // Bound late hits, whiffs and timeout sounds against the actual output
     // deadline. The mixer fades to zero even with a large calibration offset.
     if(until<=ctx.currentTime+.015) return
-    mixer.play(sound,'hit',ctx.currentTime,1,false,until)
-    if(clear && (!this.frame.practice || clear==='react_ch03_boarded') && until-ctx.currentTime>.300)
-      mixer.play(clear,'reaction',ctx.currentTime+.085,.72,false,until)
+    if(this.frame.practice && feedback.clear!=='react_ch03_boarded') feedback={sound:feedback.sound}
+    playFeedback(mixer,feedback,ctx.currentTime,until,noteAt)
   }
   private collect(now:number) {
     while(this.processed<this.judge.results.length) {
@@ -202,18 +220,18 @@ export class Session {
       if(this.frame.chart.notes[row.index].lane && row.grade!=='Miss' &&
         now-this.origin-this.clock.offsetMs/1000-row.sec<=CHORD_SECONDS+1e-7) break
       this.processed++
-      const {sound,clear}=this.frame.reactions.respond(row,now-this.origin)
+      const feedback=this.frame.reactions.respond(row,now-this.origin)
       if(!this.frame.practice) {
         if(row.grade==='Miss') this.onMiss()
         else if(this.frame.reactions.streak && this.frame.reactions.streak%4===0) this.onHype?.()
       }
-      this.feedback(sound,now,clear)
+      this.feedback(feedback,now,this.origin+this.judge.times[row.index])
     }
   }
   private practiceBoundary(now:number) {
     const p=this.frame.practice!
     const bars=this.trialBars+this.frame.chart.length/4
-    const end=barTime(this.clock.startTime,bars,this.clock.ctx.sampleRate)
+    const end=barTime(this.map,this.clock.startTime,bars,this.clock.ctx.sampleRate)
     if(now<end-.15 || this.demo.length || !p.demo && this.processed<this.judge.results.length) return
     if(!p.demo && this.frame.chart.notes.some((n,i)=>n.kind!=='rest' && !this.judge.done.has(i))) return
     // Schedule the next downbeat ahead of time, even on failure. The old
@@ -258,7 +276,9 @@ export class Session {
       if(f.practice) this.practiceBoundary(now)
     }
     f.sec=now-this.origin
-    f.beat=this.leaving?0:this.map.secToBeat(f.sec)
+    const counting=this.leaving || (this.autoSkip && f.sec<0)
+    f.beatsLeft=counting ? this.map.secToBeat(this.clock.mainAt-now) : Infinity
+    f.beat=counting?0:this.map.secToBeat(f.sec)
     // Follow the rendered chapter on the output clock, including the first
     // frame and cuts crossed while the browser skipped rendering frames.
     const scene:Scene=chapterAt(f.chart,f.beat)
@@ -294,12 +314,11 @@ export class Session {
       if(now+.0005<this.nextPaint) return
       this.nextPaint=(now-this.nextPaint>1/60?now:this.nextPaint)+1/60
     } else this.nextPaint=-Infinity
-    f.beatsLeft=this.leaving ? this.map.secToBeat(this.clock.mainAt-now) : Infinity
     f.clears=f.practice?.progress(this.judge.results.slice(0,this.processed))
     if(f.practice?.demo) f.combo=0
     else if(this.processed===this.judge.results.length) f.combo=this.judge.score().combo
     const pattern=this.renderer.render(f)
-    const hint=this.leaving?'본방송을 준비하세요!':f.practice?.step.hint??stageHint(pattern,chapter,f)
+    const hint=counting?'본방송을 준비하세요!':f.practice?.step.hint??stageHint(pattern,chapter,f)
     setText(this.hint,hint)
     const time=timeText(Math.min(f.sec,this.map.beatToSec(f.chart.length)))+' / '+timeText(this.map.beatToSec(f.chart.length))
     setText(this.clockRead,time)

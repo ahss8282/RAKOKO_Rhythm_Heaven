@@ -1,25 +1,26 @@
+import { TempoMap } from '../src/engine/TempoMap'
 import { AudioMixer } from '../src/engine/AudioMixer'
 import { Reactions } from '../src/stages/Reactions'
 import { demonstration } from '../src/stages/PracticeController'
-import { charts } from '../src/stages/Session'
+import { charts, playFeedback } from '../src/stages/Session'
 import type { Track } from '../src/engine/ChartLinter'
 
 export async function render(track:Track) {
   const chart=charts[track]
-  const ctx=new OfflineAudioContext(2,chart.length*19200,48000)
+  const map=new TempoMap(chart.tempo)
+  const ctx=new OfflineAudioContext(2,map.beatToSample(chart.length),48000)
   const mixer=new AudioMixer(ctx)
   let streamError:unknown
   mixer.onStreamError=error=>{streamError=error}
   mixer.output.gain.value=.95
   await mixer.warm(chart.track)
   mixer.play(chart.track+'/main','bgm',0)
-  for(const cue of chart.cues) mixer.play(cue.name,'cue',cue.beat*.4,cue.gain)
+  for(const cue of chart.cues) mixer.play(cue.name,'cue',map.beatToSec(cue.beat),cue.gain)
+  for(const {beat,sound,gain} of chart.transitions??[])
+    mixer.playTransition(sound,map.beatToSec(beat),gain,map.beatToSec(Math.floor(beat)+1))
   const reactions=new Reactions(chart)
-  for(const {row} of demonstration(chart)) {
-    const {sound,clear}=reactions.respond(row,row.sec)
-    const until=reactions.nextCall(row.sec)-.004
-    mixer.play(sound,'hit',row.sec,1,false,until)
-    if(clear) mixer.play(clear,'reaction',row.sec+.085,.72,false,until)
+  for(const {row,...feedback} of demonstration(chart)) {
+    playFeedback(mixer,feedback,row.sec,reactions.nextCall(row.sec)-.004)
   }
   const buffer=await ctx.startRendering()
   if(streamError) throw streamError
@@ -34,7 +35,8 @@ export async function render(track:Track) {
 // An isolated QA context compares actual scheduled Web Audio output with
 // every master sample. The full reference buffer is never loaded in game.
 export async function verifyChunks() {
-  const ctx=new OfflineAudioContext(2,charts['final-remix'].length*19200,48000)
+  const chart=charts['final-remix']
+  const ctx=new OfflineAudioContext(2,new TempoMap(chart.tempo).beatToSample(chart.length),48000)
   const mixer=new AudioMixer(ctx)
   const errors:unknown[]=[]
   mixer.onStreamError=error=>errors.push(error)

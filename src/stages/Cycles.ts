@@ -5,7 +5,7 @@ import { emptyChart } from './ch02_spell'
 export function buildCycles(track:CycleTrack) {
   const grid=cycleGrid(track)!
   function build(sequence:typeof grid.sections) {
-    const chart=emptyChart(track,grid.length*sequence.length)
+    const chart=emptyChart(track,grid.length*sequence.length,grid.bpm)
     const drums=transitionSamplesFor(track).includes('trn_drum_fill')
     sequence.forEach((section,i)=>{
       const {pattern:id,...flags}=cycleSection(section)

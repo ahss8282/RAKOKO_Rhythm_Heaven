@@ -1,4 +1,4 @@
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,18 +16,36 @@ for (const [i, chunk] of final.chunks.entries()) {
   if (chunk.file !== name || !size(`${audio}/final-remix/${name}`)) throw Error('Missing FINAL ' + name)
 }
 
+// Sharp guide transients can overshoot after AAC reconstruction. Meter the
+// decoded pilot before publishing, retrying at higher quality only if needed.
+function passesMeter(file) {
+  const {status,stderr}=spawnSync('ffmpeg',['-nostdin','-hide_banner','-i',file,'-af',
+    'loudnorm=I=-16:TP=-1.5:print_format=json','-f','null','-'],{encoding:'utf8'})
+  if (status!==0) throw Error('Cannot measure '+file)
+  const {input_i,input_tp}=JSON.parse(stderr.slice(stderr.lastIndexOf('{'),stderr.lastIndexOf('}')+1))
+  return Math.abs(Number(input_i)+16)<=1 && Number(input_tp)<=-1.5
+}
+
 let encoded = 0
 for (const track of tracks) {
   if (track === 'final-remix') continue
   const main = `${audio}/${track}/main`
   if (!size(main+'.ogg')) throw Error('Missing ' + main + '.ogg')
   const wav = main+'.wav', aac = main+'.m4a'
-  if (size(aac)) continue
+  // CI checks out the compressed assets only. A freshly rendered local master
+  // invalidates the old fallback even when the new edit has the same duration.
+  if (size(aac) && (!size(wav) || statSync(aac).mtimeMs >= statSync(wav).mtimeMs)) continue
   if (!size(wav)) throw Error(`Missing ${aac}. Run build:deploy with the local WAV masters and commit the M4As.`)
   const temp = aac + '.' + process.pid + '.tmp'
   try {
-    execFileSync('ffmpeg', ['-nostdin','-v','error','-i',wav,'-map','0:a:0','-map_metadata','-1',
-      '-c:a','aac','-b:a','128k','-ac','2','-ar','48000','-movflags','+faststart','-f','ipod',temp], {stdio:'inherit'})
+    const encode=bitrate=>execFileSync('ffmpeg', ['-nostdin','-y','-v','error','-i',wav,'-map','0:a:0','-map_metadata','-1',
+      '-c:a','aac','-b:a',bitrate,'-ac','2','-ar','48000','-movflags','+faststart','-f','ipod',temp], {stdio:'inherit'})
+    encode('128k')
+    const {segments}=JSON.parse(readFileSync(`${audio}/${track}/tempoMap.json`,'utf8'))
+    if (segments[0].bpm!==150 && !passesMeter(temp)) {
+      encode('320k')
+      if (!passesMeter(temp)) throw Error('AAC failed loudness or true peak limits for '+track)
+    }
     renameSync(temp, aac)
     encoded++
   } finally {

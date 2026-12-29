@@ -118,7 +118,7 @@ export async function runSet({page,out,click,clearEvents,events,until,origin,che
   await clearEvents()
   await click('[data-track="remix-1"]')
   const at=await origin(51.2)
-  checkCount(await events(),at)
+  checkCount(await events(),at,'remix-1')
   assert.equal(await page.isVisible('#skip'),false)
   const order=[]
   for(const {beat,lane,kind} of chart.notes) {
@@ -158,7 +158,7 @@ export async function hardProgression({page,out,click,skipTest,readLog,until,sav
   assert.equal(await page.evaluate(()=>localStorage.getItem('rakoko.difficulty')),'hard')
   assert.match(await page.innerText('[data-id="remix-1"]'),/3\/4 클리어 시 해금/)
   assert.equal(await page.isVisible('[data-id="ch02"] .record'),false)
-  const start=await skipTest('ch01',25.6,'Enter')
+  const start=await skipTest('ch01','Enter')
   for(const beat of [3,7,11,15,19,23,27,31,39,47,55,63]) {
     await until(start+beat*.4)
     await page.keyboard.press('Space')

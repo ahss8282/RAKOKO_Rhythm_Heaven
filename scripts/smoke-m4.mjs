@@ -35,8 +35,8 @@ export async function playPart2(page,snap=async()=>{}) {
     await page.waitForFunction(()=>Number.isFinite(window.mainStart))
     const until=beat=>page.waitForFunction(b=>{
       const {contextTime,performanceTime}=window.device.getOutputTimestamp()
-      return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainStart+b*.4-.005
-    },beat,{polling:4,timeout:12000})
+      return performanceTime>0 && contextTime+(performance.now()-performanceTime)/1000>=window.mainStart+b-.005
+    },beat*60/charts[id].tempo[0].bpm,{polling:4,timeout:12000})
     let taken=false
     for(const {beat,lane} of chart.notes) {
       await until(beat)

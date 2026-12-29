@@ -14,14 +14,14 @@ export function demoButton(track:Track) {
   return {x:1115,y:top?48:672,width:282,height:56,top}
 }
 
-// At 150 BPM the lead is 50 ms. A printed card can teach the sequence
-// earlier, but the physical buttons only light inside the actual hit window.
+// Cap the lead at 50 ms even on slow stages to stay inside the Hard window.
 export function activeLane(f:Frame,start=0,end=f.chart.length):Lane|undefined {
   const last=f.reactions.last
   if(last && last.kind==='tap' && last.deltaMs!==null && f.sec-last.at>=0 && f.sec-last.at<.19 &&
       f.chart.notes[last.index].beat>=start) return last.lane??'any'
+  const lead=Math.min(.125*f.beatSec,.05)
   const active=f.chart.notes.find((n,i)=>n.kind==='tap' && n.beat>=start && n.beat<end &&
-    n.beat-f.beat<=.125 && f.beat-n.beat<=.25 && !f.reactions.events.has(i))
+    (n.beat-f.beat)*f.beatSec<=lead+1e-9 && f.beat-n.beat<=.25 && !f.reactions.events.has(i))
   return active && (active.lane??'any')
 }
 export function spaceWarning(f:Frame) {

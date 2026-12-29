@@ -77,7 +77,7 @@ export class Shrine {
     const pose=hush||shy?'shy':onyx && local<3?'onyx':casting?'cast':
       age<.39 && r.last ? happy?'success':'shy':'idle'
     const available=this.atlas.hasExtendedPoses || (pose!=='onyx' && pose!=='success')
-    const body=stretch(hush || cut?1:(b%1)*.4,.055)
+    const body=stretch(hush || cut?1:(b%1)*f.beatSec,.055)
     // The jacket-on cut shares the idle cel's scale and foot line, even
     // when the preceding response is still within its reaction window.
     const height=!cut && pose==='cast'?263:296
